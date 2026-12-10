@@ -55,7 +55,7 @@ namespace Yawha.Core
 
         public void Pause()
         {
-            if(Speed == 0) return;
+            if (Speed == 0) return;
             beforeSpeed = Speed;
             SetSpeed(0);
         }
