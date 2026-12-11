@@ -7,6 +7,9 @@ namespace Yawha.Building
         private readonly Vector3 origin;
         private readonly float cellSize;
 
+        public Vector3 Origin => origin;
+        public float CellSize => cellSize;
+
         public FloorGrid(int width, int depth, Vector3 origin, float cellSize = 1f)
         {
             Width = width;
