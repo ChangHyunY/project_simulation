@@ -1,5 +1,6 @@
 namespace Yawha.Building
 {
+    using System.Collections.Generic;
     using UnityEngine;
     using UnityEngine.InputSystem;
 
@@ -13,6 +14,16 @@ namespace Yawha.Building
         [SerializeField] private Camera cam;
         private bool hasHover;
         private Vector2Int hoverCell;
+
+        [SerializeField] private FacilityDef store; // 1×1
+        [SerializeField] private FacilityDef brew;  // 2×1
+        [SerializeField] private FacilityDef bed;   // 1×2
+
+        private FacilityDef current;
+        private int rot;
+        private readonly List<Vector2Int> footCells = new();
+        private readonly List<Vector2Int> frontCells = new();
+        private bool hasFoot;
 
         private EdgeId? hoverEdge;
 
@@ -47,11 +58,13 @@ namespace Yawha.Building
             }
 
             var prevColor = Gizmos.color;
-            if (hasHover)
+            var flat = new Vector3(grid.CellSize, 0.02f, grid.CellSize);
+
+            // 가구를 고르지 않았을 때만 마우스 칸을 노랗게 (앞면 노랑과 겹치지 않게)
+            if (hasHover && !hasFoot)
             {
                 Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.5f);
-                Gizmos.DrawCube(grid.CellToWorldCenter(hoverCell) + lift, new Vector3(grid.CellSize, 0.02f, grid.CellSize));
-                Gizmos.color = prevColor;
+                Gizmos.DrawCube(grid.CellToWorldCenter(hoverCell) + lift, flat);
             }
 
             if (hoverEdge is EdgeId e)
@@ -61,24 +74,65 @@ namespace Yawha.Building
                     new Vector3(grid.CellSize, 0.05f, 0.08f);
                 Gizmos.color = Color.red;
                 Gizmos.DrawCube(grid.EdgeToWorldCenter(e) + lift, size);
-                Gizmos.color = prevColor;
             }
+
+            if (hasFoot)
+            {
+                Gizmos.color = new Color(0.2f, 0.8f, 0.3f, 0.6f);
+                var center = Vector3.zero;
+                foreach (var c in footCells)
+                {
+                    var p = grid.CellToWorldCenter(c);
+                    Gizmos.DrawCube(p + lift, flat);
+                    center += p;
+                }
+                center /= footCells.Count;
+
+                Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.6f);
+                foreach (var c in frontCells)
+                    Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift, flat);
+
+                Gizmos.color = Color.blue;
+                var forward = Quaternion.Euler(0, rot * 90, 0) * Vector3.forward;
+                Gizmos.DrawRay(center + lift * 5, forward * grid.CellSize);
+            }
+
+            Gizmos.color = prevColor;
         }
 
         private void Update()
         {
             hasHover = false;
+            hasFoot = false;
             hoverEdge = null;
+
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.digit1Key.wasPressedThisFrame) current = store;
+                if (kb.digit2Key.wasPressedThisFrame) current = brew;
+                if (kb.digit3Key.wasPressedThisFrame) current = bed;
+                if (kb.rKey.wasPressedThisFrame) rot = Footprint.NormalizeRot(rot + 1);
+            }
+
             if (Mouse.current == null || cam == null) return;
 
             var ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
             var plane = new Plane(Vector3.up, grid.Origin);
-            if (plane.Raycast(ray, out float enter))
+            if (!plane.Raycast(ray, out float enter)) return;
+
+            var point = ray.GetPoint(enter);
+            hasHover = grid.TryWorldToCell(point, out hoverCell);
+            if (grid.TryNearestEdge(point, out var e))
+                hoverEdge = e;
+
+            if (hasHover && current != null)
             {
-                var p = ray.GetPoint(enter);
-                hasHover = grid.TryWorldToCell(p, out hoverCell);
-                if (grid.TryNearestEdge(p, out var e))
-                    hoverEdge = e;
+                var s = Footprint.RotatedSize(current.Size, rot);
+                var anchor = hoverCell - (s - Vector2Int.one) / 2;
+                Footprint.GetCells(anchor, current.Size, rot, footCells);
+                Footprint.GetFrontCells(anchor, current.Size, rot, frontCells);
+                hasFoot = true;
             }
         }
     }
