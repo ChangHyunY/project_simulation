@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f9c7f724f83b61342acc7f7e8969bbcb, type: 3}
   m_Name: Store
   m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.FacilityDef
-  id: 
-  displayName: 
+  id: store
+  displayName: "\uC57D\uCD08 \uBCF4\uAD00\uD568"
   size: {x: 1, y: 1}
-  cost: 0
-  buildMinutes: 0
+  cost: 60
+  buildMinutes: 30
   prefab: {fileID: 0}

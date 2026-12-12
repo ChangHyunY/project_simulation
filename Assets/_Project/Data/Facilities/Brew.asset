@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f9c7f724f83b61342acc7f7e8969bbcb, type: 3}
   m_Name: Brew
   m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.FacilityDef
-  id: 
-  displayName: 
-  size: {x: 1, y: 1}
-  cost: 0
-  buildMinutes: 0
+  id: brew
+  displayName: "\uBB3C\uC57D \uC81C\uC870\uB300"
+  size: {x: 2, y: 1}
+  cost: 200
+  buildMinutes: 120
   prefab: {fileID: 0}
