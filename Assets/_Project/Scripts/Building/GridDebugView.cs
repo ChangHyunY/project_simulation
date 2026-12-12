@@ -14,6 +14,8 @@ namespace Yawha.Building
         private bool hasHover;
         private Vector2Int hoverCell;
 
+        private EdgeId? hoverEdge;
+
         private FloorGrid Build() => new FloorGrid(width, depth, transform.position, cellSize);
 
         private void OnValidate() => grid = Build();
@@ -44,23 +46,40 @@ namespace Yawha.Building
                 Gizmos.DrawLine(start, to);
             }
 
+            var prevColor = Gizmos.color;
             if (hasHover)
             {
                 Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.5f);
                 Gizmos.DrawCube(grid.CellToWorldCenter(hoverCell) + lift, new Vector3(grid.CellSize, 0.02f, grid.CellSize));
-                Gizmos.color = Color.white;
+                Gizmos.color = prevColor;
+            }
+
+            if (hoverEdge is EdgeId e)
+            {
+                var size = e.Axis == EdgeAxis.V ?
+                    new Vector3(0.08f, 0.05f, grid.CellSize) :
+                    new Vector3(grid.CellSize, 0.05f, 0.08f);
+                Gizmos.color = Color.red;
+                Gizmos.DrawCube(grid.EdgeToWorldCenter(e) + lift, size);
+                Gizmos.color = prevColor;
             }
         }
 
         private void Update()
         {
             hasHover = false;
-            if(Mouse.current == null || cam == null) return;
+            hoverEdge = null;
+            if (Mouse.current == null || cam == null) return;
 
             var ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
             var plane = new Plane(Vector3.up, grid.Origin);
             if (plane.Raycast(ray, out float enter))
-                hasHover = grid.TryWorldToCell(ray.GetPoint(enter), out hoverCell);
+            {
+                var p = ray.GetPoint(enter);
+                hasHover = grid.TryWorldToCell(p, out hoverCell);
+                if (grid.TryNearestEdge(p, out var e))
+                    hoverEdge = e;
+            }
         }
     }
 }

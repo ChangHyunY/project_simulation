@@ -1,6 +1,8 @@
 namespace Yawha.Building
 {
     using System;
+    using Unity.Collections;
+    using UnityEditor.ShaderGraph.Internal;
     using UnityEngine;
 
     public sealed class FloorGrid
@@ -34,6 +36,23 @@ namespace Yawha.Building
                 Mathf.FloorToInt((world.x - origin.x) / cellSize),
                 Mathf.FloorToInt((world.z - origin.z) / cellSize));
             return InBounds(cell);
+        }
+
+        public bool TryNearestEdge(Vector3 world, out EdgeId edge)
+        {
+            float fx = (world.x - origin.x) / cellSize;
+            float fz = (world.z - origin.z) / cellSize;
+            var cell = new Vector2Int(Mathf.FloorToInt(fx), Mathf.FloorToInt(fz));
+
+            float lx = fx - cell.x, lz = fz - cell.y;
+            float dx = Mathf.Min(lx, 1f - lx);
+            float dz = Mathf.Min(lz, 1f - lz);
+
+            edge = dx < dz ?
+                new EdgeId(EdgeAxis.V, lx < 0.5f ? cell.x : cell.x + 1, cell.y) :
+                new EdgeId(EdgeAxis.H, cell.x, lz < 0.5f ? cell.y : cell.y + 1);
+
+            return IsValidEdge(edge);
         }
 
         public bool IsValidEdge(EdgeId e)
