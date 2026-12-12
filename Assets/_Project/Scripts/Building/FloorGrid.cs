@@ -1,5 +1,6 @@
 namespace Yawha.Building
 {
+    using System;
     using UnityEngine;
 
     public sealed class FloorGrid
@@ -30,9 +31,36 @@ namespace Yawha.Building
         public bool TryWorldToCell(Vector3 world, out Vector2Int cell)
         {
             cell = new Vector2Int(
-                Mathf.FloorToInt((world.x - origin.x) / cellSize), 
+                Mathf.FloorToInt((world.x - origin.x) / cellSize),
                 Mathf.FloorToInt((world.z - origin.z) / cellSize));
             return InBounds(cell);
+        }
+
+        public bool IsValidEdge(EdgeId e)
+        {
+            if (e.Axis == EdgeAxis.V) return e.X >= 0 && e.X <= Width && e.Z >= 0 && e.Z < Depth;
+            else return e.X >= 0 && e.X < Width && e.Z >= 0 && e.Z <= Depth;
+        }
+
+        public EdgeId EdgeBetween(Vector2Int a, Vector2Int b)
+        {
+            var d = b - a;
+            if (d.y == 0 && Mathf.Abs(d.x) == 1) return new EdgeId(EdgeAxis.V, Mathf.Max(a.x, b.x), a.y);
+            if (d.x == 0 && Mathf.Abs(d.y) == 1) return new EdgeId(EdgeAxis.H, a.x, Mathf.Max(a.y, b.y));
+            throw new ArgumentException($"{a}와 {b}는 이웃이 아니에요");
+        }
+
+        public (Vector2Int a, Vector2Int b) CellsOf(EdgeId e)
+        {
+            if (e.Axis == EdgeAxis.V) return (new Vector2Int(e.X - 1, e.Z), new Vector2Int(e.X, e.Z));
+            else return (new Vector2Int(e.X, e.Z - 1), new Vector2Int(e.X, e.Z));
+        }
+
+        public Vector3 EdgeToWorldCenter(EdgeId e)
+        {
+            return e.Axis == EdgeAxis.V ?
+                origin + new Vector3(e.X, 0, e.Z + 0.5f) * cellSize :
+                origin + new Vector3(e.X + 0.5f, 0, e.Z) * cellSize;
         }
     }
 }
