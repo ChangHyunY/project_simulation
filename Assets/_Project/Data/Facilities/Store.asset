@@ -17,4 +17,4 @@ MonoBehaviour:
   size: {x: 1, y: 1}
   cost: 60
   buildMinutes: 30
-  prefab: {fileID: 0}
+  prefab: {fileID: 6305337550003158942, guid: 040c383143ec7364aadbd394231984f5, type: 3}
