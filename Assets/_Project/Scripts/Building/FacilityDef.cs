@@ -1,6 +1,5 @@
 namespace Yawha.Building
 {
-    using System;
     using UnityEngine;
 
     [CreateAssetMenu(menuName = "Yawha/Building/Facility Def", fileName = "FacilityDef")]

@@ -1,8 +1,6 @@
 namespace Yawha.Building
 {
     using System;
-    using Unity.Collections;
-    using UnityEditor.ShaderGraph.Internal;
     using UnityEngine;
 
     public sealed class FloorGrid

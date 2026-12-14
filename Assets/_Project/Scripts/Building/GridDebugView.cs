@@ -19,13 +19,13 @@ namespace Yawha.Building
         [SerializeField] private FacilityDef brew;  // 2×1
         [SerializeField] private FacilityDef bed;   // 1×2
 
-        private FacilityDef current;
-        private int rot;
         private readonly List<Vector2Int> footCells = new();
         private readonly List<Vector2Int> frontCells = new();
         private bool hasFoot;
 
         private EdgeId? hoverEdge;
+
+        [SerializeField] private BuildController controller;
 
         private FloorGrid Build() => new FloorGrid(width, depth, transform.position, cellSize);
 
@@ -93,7 +93,7 @@ namespace Yawha.Building
                     Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift, flat);
 
                 Gizmos.color = Color.blue;
-                var forward = Quaternion.Euler(0, rot * 90, 0) * Vector3.forward;
+                var forward = Quaternion.Euler(0, controller.Rot * 90, 0) * Vector3.forward;
                 Gizmos.DrawRay(center + lift * 5, forward * grid.CellSize);
             }
 
@@ -106,13 +106,14 @@ namespace Yawha.Building
             hasFoot = false;
             hoverEdge = null;
 
+            if(controller == null) return;
+
             var kb = Keyboard.current;
             if (kb != null)
             {
-                if (kb.digit1Key.wasPressedThisFrame) current = store;
-                if (kb.digit2Key.wasPressedThisFrame) current = brew;
-                if (kb.digit3Key.wasPressedThisFrame) current = bed;
-                if (kb.rKey.wasPressedThisFrame) rot = Footprint.NormalizeRot(rot + 1);
+                if (kb.digit1Key.wasPressedThisFrame) controller.Select(store);
+                if (kb.digit2Key.wasPressedThisFrame) controller.Select(brew);
+                if (kb.digit3Key.wasPressedThisFrame) controller.Select(bed);
             }
 
             if (Mouse.current == null || cam == null) return;
@@ -126,12 +127,14 @@ namespace Yawha.Building
             if (grid.TryNearestEdge(point, out var e))
                 hoverEdge = e;
 
-            if (hasHover && current != null)
+            if (hasHover && controller.IsActive && controller.Selected != null)
             {
-                var s = Footprint.RotatedSize(current.Size, rot);
+                var size = controller.Selected.Size;
+                var rot = controller.Rot;
+                var s = Footprint.RotatedSize(size, rot);
                 var anchor = hoverCell - (s - Vector2Int.one) / 2;
-                Footprint.GetCells(anchor, current.Size, rot, footCells);
-                Footprint.GetFrontCells(anchor, current.Size, rot, frontCells);
+                Footprint.GetCells(anchor, size, rot, footCells);
+                Footprint.GetFrontCells(anchor, size, rot, frontCells);
                 hasFoot = true;
             }
         }
