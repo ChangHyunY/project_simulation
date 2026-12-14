@@ -25,6 +25,7 @@ namespace Yawha.Building
         public Vector2Int Anchor { get; private set; }
         public Vector3 TargetPosition { get; private set; }  // 발자국 중심의 월드 좌표
         public Quaternion TargetRotation { get; private set; }  // Euler(0, Rot*90, 0)
+        public bool IsValid { get; private set; }   // 현재 자리에 놓을 수 있나
 
         public event Action<bool> ModeChanged;          // 켜짐/꺼짐
         public event Action<FacilityDef> SelectionChanged;
@@ -57,6 +58,7 @@ namespace Yawha.Building
         private void Update()
         {
             HasTarget = false;
+            IsValid = false;
 
             if (!IsActive || Selected == null || floor == null || cam == null) return;
 
@@ -74,9 +76,10 @@ namespace Yawha.Building
             Anchor = hoverCell - (s - Vector2Int.one) / 2;
             Footprint.GetCells(Anchor, Selected.Size, Rot, cells);
             Footprint.GetFrontCells(Anchor, Selected.Size, Rot, frontCells);
-            var offset = new Vector3(s.x - 1, 0f, s.y - 1) * (floor.Grid.CellSize / 2);
+            var offset = new Vector3(s.x - 1, 0f, s.y - 1) * (grid.CellSize / 2);
             TargetPosition = floor.Grid.CellToWorldCenter(Anchor) + offset;
             TargetRotation = Quaternion.Euler(0, Rot * 90f, 0);
+            IsValid = AllInBounds(grid, cells);
             HasTarget = true;
         }
 
@@ -125,6 +128,15 @@ namespace Yawha.Building
         {
             Vector2 screenPos = input.Build.Point.ReadValue<Vector2>();
             Debug.Log($"Place: {screenPos}");
+        }
+
+        private static bool AllInBounds(FloorGrid grid, IReadOnlyList<Vector2Int> list)
+        {
+            foreach (var c in list)
+                if (!grid.InBounds(c))
+                    return false;
+
+            return true;
         }
     }
 }

@@ -5,7 +5,12 @@ namespace Yawha.Building
     public sealed class BuildPreview : MonoBehaviour
     {
         [SerializeField] private BuildController controller;
+        [SerializeField] private Material validMaterial;    // 반투명 초록
+        [SerializeField] private Material invalidMaterial;   // 반투명 빨강
+
         private GameObject ghost;
+        private Renderer[] renderers;
+        private bool? lastValid;
 
         private void OnEnable()
         {
@@ -24,6 +29,7 @@ namespace Yawha.Building
         {
             if (ghost != null) Destroy(ghost);
             ghost = def != null ? CreateGhost(def) : null;
+            lastValid = null;
         }
 
         private GameObject CreateGhost(FacilityDef def)   // 프리팹 있으면 Instantiate, 없으면 큐브
@@ -42,6 +48,7 @@ namespace Yawha.Building
             }
 
             foreach (var col in go.GetComponentsInChildren<Collider>()) col.enabled = false;
+            renderers = go.GetComponentsInChildren<Renderer>();
             go.SetActive(false);
             return go;
         }
@@ -51,6 +58,26 @@ namespace Yawha.Building
             if (controller == null || ghost == null) return;
             ghost.SetActive(controller.HasTarget);
             ghost.transform.SetPositionAndRotation(controller.TargetPosition, controller.TargetRotation);
+
+            if (controller.IsValid != lastValid)
+            {
+                lastValid = controller.IsValid;
+                ApplyMaterial(controller.IsValid);
+            }
+        }
+
+        private void ApplyMaterial(bool valid)
+        {
+            if(validMaterial == null || invalidMaterial == null) return;
+
+            foreach (var r in renderers)
+            {
+                var mats = r.sharedMaterials;
+                var mat = valid ? validMaterial : invalidMaterial;
+                for (int i = 0; i < mats.Length; ++i)
+                    mats[i] = mat;
+                r.sharedMaterials = mats;
+            }
         }
     }
 }
