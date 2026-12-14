@@ -1,6 +1,5 @@
 namespace Yawha.Building
 {
-    using System.Collections.Generic;
     using UnityEngine;
     using UnityEngine.InputSystem;
 
@@ -15,10 +14,6 @@ namespace Yawha.Building
         [SerializeField] private FacilityDef brew;  // 2×1
         [SerializeField] private FacilityDef bed;   // 1×2
 
-        private readonly List<Vector2Int> footCells = new();
-        private readonly List<Vector2Int> frontCells = new();
-        private bool hasFoot;
-
         private EdgeId? hoverEdge;
 
         [SerializeField] private BuildController controller;
@@ -30,6 +25,7 @@ namespace Yawha.Building
 
         private void OnDrawGizmos()
         {
+            if(floor == null) return;
             var grid = floor.Grid;
 
             var lift = Vector3.up * 0.01f;
@@ -51,7 +47,7 @@ namespace Yawha.Building
             var flat = new Vector3(grid.CellSize, 0.02f, grid.CellSize);
 
             // 가구를 고르지 않았을 때만 마우스 칸을 노랗게 (앞면 노랑과 겹치지 않게)
-            if (hasHover && !hasFoot)
+            if (hasHover && (controller == null || !controller.HasTarget))
             {
                 Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.5f);
                 Gizmos.DrawCube(grid.CellToWorldCenter(hoverCell) + lift, flat);
@@ -66,20 +62,20 @@ namespace Yawha.Building
                 Gizmos.DrawCube(grid.EdgeToWorldCenter(e) + lift, size);
             }
 
-            if (hasFoot)
+            if (controller != null && controller.HasTarget)
             {
                 Gizmos.color = new Color(0.2f, 0.8f, 0.3f, 0.6f);
                 var center = Vector3.zero;
-                foreach (var c in footCells)
+                foreach (var c in controller.Cells)
                 {
                     var p = grid.CellToWorldCenter(c);
                     Gizmos.DrawCube(p + lift, flat);
                     center += p;
                 }
-                center /= footCells.Count;
+                center /= controller.Cells.Count;
 
                 Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.6f);
-                foreach (var c in frontCells)
+                foreach (var c in controller.FrontCells)
                     Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift, flat);
 
                 Gizmos.color = Color.blue;
@@ -93,10 +89,9 @@ namespace Yawha.Building
         private void Update()
         {
             hasHover = false;
-            hasFoot = false;
             hoverEdge = null;
 
-            if (controller == null) return;
+            if (controller == null || floor == null) return;
 
             var kb = Keyboard.current;
             if (kb != null)
@@ -117,17 +112,6 @@ namespace Yawha.Building
             hasHover = grid.TryWorldToCell(point, out hoverCell);
             if (grid.TryNearestEdge(point, out var e))
                 hoverEdge = e;
-
-            if (hasHover && controller.IsActive && controller.Selected != null)
-            {
-                var size = controller.Selected.Size;
-                var rot = controller.Rot;
-                var s = Footprint.RotatedSize(size, rot);
-                var anchor = hoverCell - (s - Vector2Int.one) / 2;
-                Footprint.GetCells(anchor, size, rot, footCells);
-                Footprint.GetFrontCells(anchor, size, rot, frontCells);
-                hasFoot = true;
-            }
         }
     }
 }

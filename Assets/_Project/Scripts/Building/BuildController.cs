@@ -1,22 +1,40 @@
 namespace Yawha.Building
 {
     using System;
+    using System.Collections.Generic;
     using UnityEngine;
     using UnityEngine.InputSystem;
     using Yawha.Core;
 
     public sealed class BuildController : MonoBehaviour
     {
+        [SerializeField] private ShopFloor floor;
+        [SerializeField] private Camera cam;
+
         private GameInput input;
+        private readonly List<Vector2Int> cells = new();
+        private readonly List<Vector2Int> frontCells = new();
+
+        public IReadOnlyList<Vector2Int> Cells => cells;
+        public IReadOnlyList<Vector2Int> FrontCells => frontCells;
 
         public bool IsActive { get; private set; }
         public FacilityDef Selected { get; private set; }
         public int Rot { get; private set; }
+        public bool HasTarget { get; private set; }
+        public Vector2Int Anchor { get; private set; }
+        public Vector3 TargetPosition { get; private set; }  // 발자국 중심의 월드 좌표
+        public Quaternion TargetRotation { get; private set; }  // Euler(0, Rot*90, 0)
 
         public event Action<bool> ModeChanged;          // 켜짐/꺼짐
         public event Action<FacilityDef> SelectionChanged;
 
-        private void Awake() => input = InputManager.Instance.Actions;
+        private void Awake()
+        {
+            input = InputManager.Instance.Actions;
+            if (cam == null) cam = Camera.main;
+        }
+
 
         private void OnEnable()
         {
@@ -34,6 +52,32 @@ namespace Yawha.Building
             input.Build.Rotate.performed -= OnRotate;
             input.Build.Cancel.performed -= OnCancel;
             input.Build.Place.performed -= OnPlace;
+        }
+
+        private void Update()
+        {
+            HasTarget = false;
+
+            if (!IsActive || Selected == null || floor == null || cam == null) return;
+
+            var grid = floor.Grid;
+
+            Vector2 screen = input.Build.Point.ReadValue<Vector2>();
+            var ray = cam.ScreenPointToRay(screen);
+            var plane = new Plane(Vector3.up, grid.Origin);
+            if (!plane.Raycast(ray, out float enter)) return;
+
+            var world = ray.GetPoint(enter);
+            if (!grid.TryWorldToCell(world, out var hoverCell)) return;
+
+            var s = Footprint.RotatedSize(Selected.Size, Rot);
+            Anchor = hoverCell - (s - Vector2Int.one) / 2;
+            Footprint.GetCells(Anchor, Selected.Size, Rot, cells);
+            Footprint.GetFrontCells(Anchor, Selected.Size, Rot, frontCells);
+            var offset = new Vector3(s.x - 1, 0f, s.y - 1) * (floor.Grid.CellSize / 2);
+            TargetPosition = floor.Grid.CellToWorldCenter(Anchor) + offset;
+            TargetRotation = Quaternion.Euler(0, Rot * 90f, 0);
+            HasTarget = true;
         }
 
         public void SetActive(bool on)
