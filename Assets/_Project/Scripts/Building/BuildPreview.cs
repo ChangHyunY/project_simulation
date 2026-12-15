@@ -8,9 +8,18 @@ namespace Yawha.Building
         [SerializeField] private Material validMaterial;    // 반투명 초록
         [SerializeField] private Material invalidMaterial;   // 반투명 빨강
 
+        [SerializeField] private GameObject arrowPrefab;    // 비어 있으면 큐브로 임시 화살표
+        [SerializeField] private Material arrowMaterial;    // 노랑 (앞면 Gizmos와 같은 색)
+
         private GameObject ghost;
         private Renderer[] renderers;
         private bool? lastValid;
+        private GameObject arrow;
+
+        private void Awake()
+        {
+            arrow = CreateArrow();
+        }
 
         private void OnEnable()
         {
@@ -25,14 +34,19 @@ namespace Yawha.Building
             controller.SelectionChanged -= OnSelectionChanged;
         }
 
-        private void OnSelectionChanged(FacilityDef def) // 이전 ghost Destroy → def가 있으면 새로 만들기
+        private void OnDestroy()
+        {
+            if (arrow != null) Destroy(arrow);
+        }
+
+        private void OnSelectionChanged(FacilityDef def)
         {
             if (ghost != null) Destroy(ghost);
             ghost = def != null ? CreateGhost(def) : null;
             lastValid = null;
         }
 
-        private GameObject CreateGhost(FacilityDef def)   // 프리팹 있으면 Instantiate, 없으면 큐브
+        private GameObject CreateGhost(FacilityDef def)
         {
             GameObject go;
             if (def.Prefab != null)
@@ -53,9 +67,40 @@ namespace Yawha.Building
             return go;
         }
 
-        private void LateUpdate() // ghost.SetActive(HasTarget), 위치·회전 맞추기
+        private GameObject CreateArrow()
         {
-            if (controller == null || ghost == null) return;
+            GameObject go;
+            if (arrowPrefab != null)
+                go = Instantiate(arrowPrefab, transform);
+            else
+            {
+                go = new GameObject($"Arrow");
+                go.transform.SetParent(transform, false);
+                var shaft = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                shaft.transform.SetParent(go.transform, false);
+                shaft.transform.localScale = new Vector3(0.12f, 0.02f, 0.5f);
+                shaft.transform.localPosition = new Vector3(0f, 0f, -0.1f);
+
+                var head = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                head.transform.SetParent(go.transform, false);
+                head.transform.localScale = new Vector3(0.3f, 0.02f, 0.3f);
+                head.transform.SetLocalPositionAndRotation(new Vector3(0f, 0f, 0.2f), Quaternion.Euler(0f, 45f, 0f));
+            }
+
+            foreach (var col in go.GetComponentsInChildren<Collider>()) col.enabled = false;
+            if(arrowMaterial != null)
+                foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = arrowMaterial;
+            go.SetActive(false);
+            return go;
+        }
+
+        private void LateUpdate()
+        {
+            if (controller == null || ghost == null)
+            {
+                arrow.SetActive(false);
+                return;
+            }
             ghost.SetActive(controller.HasTarget);
             ghost.transform.SetPositionAndRotation(controller.TargetPosition, controller.TargetRotation);
 
@@ -64,11 +109,15 @@ namespace Yawha.Building
                 lastValid = controller.IsValid;
                 ApplyMaterial(controller.IsValid);
             }
+
+            bool show = controller.HasTarget;
+            arrow.SetActive(show);
+            arrow.transform.SetPositionAndRotation(controller.FrontPosition + Vector3.up * 0.2f, controller.TargetRotation);
         }
 
         private void ApplyMaterial(bool valid)
         {
-            if(validMaterial == null || invalidMaterial == null) return;
+            if (validMaterial == null || invalidMaterial == null) return;
 
             foreach (var r in renderers)
             {

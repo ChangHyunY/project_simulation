@@ -26,6 +26,7 @@ namespace Yawha.Building
         public Vector3 TargetPosition { get; private set; }  // 발자국 중심의 월드 좌표
         public Quaternion TargetRotation { get; private set; }  // Euler(0, Rot*90, 0)
         public bool IsValid { get; private set; }   // 현재 자리에 놓을 수 있나
+        public Vector3 FrontPosition { get; private set; }  // 앞면 칸들의 중심(월드)
 
         public event Action<bool> ModeChanged;          // 켜짐/꺼짐
         public event Action<FacilityDef> SelectionChanged;
@@ -77,8 +78,12 @@ namespace Yawha.Building
             Footprint.GetCells(Anchor, Selected.Size, Rot, cells);
             Footprint.GetFrontCells(Anchor, Selected.Size, Rot, frontCells);
             var offset = new Vector3(s.x - 1, 0f, s.y - 1) * (grid.CellSize / 2);
-            TargetPosition = floor.Grid.CellToWorldCenter(Anchor) + offset;
+            TargetPosition = grid.CellToWorldCenter(Anchor) + offset;
             TargetRotation = Quaternion.Euler(0, Rot * 90f, 0);
+            Vector3 sum = Vector3.zero;
+            foreach(var f in frontCells)
+                sum += grid.CellToWorldCenter(f);
+            FrontPosition = sum / frontCells.Count;
             IsValid = AllInBounds(grid, cells);
             HasTarget = true;
         }
