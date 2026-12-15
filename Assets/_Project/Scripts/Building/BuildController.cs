@@ -25,8 +25,10 @@ namespace Yawha.Building
         public Vector2Int Anchor { get; private set; }
         public Vector3 TargetPosition { get; private set; }  // 발자국 중심의 월드 좌표
         public Quaternion TargetRotation { get; private set; }  // Euler(0, Rot*90, 0)
-        public bool IsValid { get; private set; }   // 현재 자리에 놓을 수 있나
         public Vector3 FrontPosition { get; private set; }  // 앞면 칸들의 중심(월드)
+        public PlaceResult Result { get; private set; }
+        public bool IsValid => Result == PlaceResult.Ok;
+
 
         public event Action<bool> ModeChanged;          // 켜짐/꺼짐
         public event Action<FacilityDef> SelectionChanged;
@@ -59,7 +61,7 @@ namespace Yawha.Building
         private void Update()
         {
             HasTarget = false;
-            IsValid = false;
+            Result = PlaceResult.OutOfArea;
 
             if (!IsActive || Selected == null || floor == null || cam == null) return;
 
@@ -81,10 +83,10 @@ namespace Yawha.Building
             TargetPosition = grid.CellToWorldCenter(Anchor) + offset;
             TargetRotation = Quaternion.Euler(0, Rot * 90f, 0);
             Vector3 sum = Vector3.zero;
-            foreach(var f in frontCells)
+            foreach (var f in frontCells)
                 sum += grid.CellToWorldCenter(f);
             FrontPosition = sum / frontCells.Count;
-            IsValid = AllInBounds(grid, cells);
+            Result = Evaluate();
             HasTarget = true;
         }
 
@@ -135,13 +137,13 @@ namespace Yawha.Building
             Debug.Log($"Place: {screenPos}");
         }
 
-        private static bool AllInBounds(FloorGrid grid, IReadOnlyList<Vector2Int> list)
+        private PlaceResult Evaluate()
         {
-            foreach (var c in list)
-                if (!grid.InBounds(c))
-                    return false;
-
-            return true;
+            foreach(var c in cells)
+                if(!floor.IsBuildable(c)) 
+                    return PlaceResult.OutOfArea;
+                
+            return PlaceResult.Ok;
         }
     }
 }
