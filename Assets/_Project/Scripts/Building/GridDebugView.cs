@@ -25,7 +25,7 @@ namespace Yawha.Building
 
         private void OnDrawGizmos()
         {
-            if(floor == null) return;
+            if (floor == null) return;
             var grid = floor.Grid;
 
             var lift = Vector3.up * 0.01f;
@@ -45,6 +45,19 @@ namespace Yawha.Building
 
             var prevColor = Gizmos.color;
             var flat = new Vector3(grid.CellSize, 0.02f, grid.CellSize);
+
+            // 건설 영역 밖 칸을 어둡게
+            Gizmos.color = new Color(0.1f, 0.1f, 0.1f, 0.35f);
+            var areaFlat = new Vector3(grid.CellSize, 0.01f, grid.CellSize);
+            for (int z = 0; z < grid.Depth; z++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    var c = new Vector2Int(x, z);
+                    if (!floor.IsBuildable(c))
+                        Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift * 0.5f, areaFlat);
+                }
+            }
 
             // 가구를 고르지 않았을 때만 마우스 칸을 노랗게 (앞면 노랑과 겹치지 않게)
             if (hasHover && (controller == null || !controller.HasTarget))

@@ -8,6 +8,9 @@ namespace Yawha.Building
         [SerializeField] private int depth = 9;
         [SerializeField] private float cellSize = 1f;
 
+        [SerializeField] private TownDef town;
+        [SerializeField] private int floorIndex = 0;
+
         private FloorGrid grid;
         public FloorGrid Grid
         {
@@ -20,5 +23,11 @@ namespace Yawha.Building
         }
 
         private void OnValidate() => grid = null;
+
+        public bool IsBuildable(Vector2Int cell)
+        {
+            if(!Grid.InBounds(cell)) return false;
+            return town == null || town.IsInBuildArea(floorIndex, cell);
+        }
     }
 }
