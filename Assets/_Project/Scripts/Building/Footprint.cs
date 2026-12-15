@@ -34,13 +34,13 @@ namespace Yawha.Building
             };
         }
 
-        public static void GetFrontCells(Vector2Int anchor, Vector2Int size, int rot, List<Vector2Int> result)
+        public static void GetFrontCells(Vector2Int anchor, Vector2Int size, int rot, int side, List<Vector2Int> result)
         {
             result.Clear();
             rot = NormalizeRot(rot);
             var s = RotatedSize(size, rot);
 
-            switch (rot)
+            switch (NormalizeRot(side))
             {
                 case 0: for (int x = 0; x < s.x; ++x) result.Add(new Vector2Int(anchor.x + x, anchor.y + s.y)); break; // 위 줄
                 case 1: for (int z = 0; z < s.y; ++z) result.Add(new Vector2Int(anchor.x + s.x, anchor.y + z)); break; // 오른쪽 줄
@@ -48,5 +48,7 @@ namespace Yawha.Building
                 case 3: for (int z = 0; z < s.y; ++z) result.Add(new Vector2Int(anchor.x - 1, anchor.y + z)); break; // 왼쪽 줄
             }
         }
+
+        public static int FrontSideAt(int rot, int frontSide) => NormalizeRot(rot + frontSide);
     }
 }

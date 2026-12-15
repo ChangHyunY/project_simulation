@@ -26,8 +26,9 @@ namespace Yawha.Building
         public bool HasTarget { get; private set; }
         public Vector2Int Anchor { get; private set; }
         public Vector3 TargetPosition { get; private set; }  // 발자국 중심의 월드 좌표
-        public Quaternion TargetRotation { get; private set; }  // Euler(0, Rot*90, 0)
+        public Quaternion TargetRotation { get; private set; }  // Euler(0, Rot * 90, 0)
         public Vector3 FrontPosition { get; private set; }  // 앞면 칸들의 중심(월드)
+        public Quaternion FrontRotation { get; private set; }   // Euler(0, side * 90, 0)
         public PlaceResult Result { get; private set; }
         public bool IsValid => Result == PlaceResult.Ok;
 
@@ -78,9 +79,10 @@ namespace Yawha.Building
             if (!grid.TryWorldToCell(world, out var hoverCell)) return;
 
             var s = Footprint.RotatedSize(Selected.Size, Rot);
+            int side = Footprint.FrontSideAt(Rot, Selected.FrontSide);
             Anchor = hoverCell - (s - Vector2Int.one) / 2;
             Footprint.GetCells(Anchor, Selected.Size, Rot, cells);
-            Footprint.GetFrontCells(Anchor, Selected.Size, Rot, frontCells);
+            Footprint.GetFrontCells(Anchor, Selected.Size, Rot, side, frontCells);
             var offset = new Vector3(s.x - 1, 0f, s.y - 1) * (grid.CellSize / 2);
             TargetPosition = grid.CellToWorldCenter(Anchor) + offset;
             TargetRotation = Quaternion.Euler(0, Rot * 90f, 0);
@@ -88,6 +90,7 @@ namespace Yawha.Building
             foreach (var f in frontCells)
                 sum += grid.CellToWorldCenter(f);
             FrontPosition = sum / frontCells.Count;
+            FrontRotation = Quaternion.Euler(0, side * 90, 0);
             Result = Evaluate();
             HasTarget = true;
         }

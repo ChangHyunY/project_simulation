@@ -101,7 +101,7 @@ namespace Yawha.Building
                     Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift, flat);
 
                 Gizmos.color = Color.blue;
-                var forward = Quaternion.Euler(0, controller.Rot * 90, 0) * Vector3.forward;
+                var forward = controller.FrontRotation * Vector3.forward;
                 Gizmos.DrawRay(center + lift * 5, forward * grid.CellSize);
             }
 

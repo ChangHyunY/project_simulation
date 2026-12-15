@@ -15,6 +15,7 @@ MonoBehaviour:
   id: bed
   displayName: "\uCE68\uB300"
   size: {x: 1, y: 2}
+  frontSide: 3
   cost: 80
   buildMinutes: 60
   prefab: {fileID: 9092209302836709884, guid: 6b3c3cb37411acc4b93fba75b1eaf4b7, type: 3}

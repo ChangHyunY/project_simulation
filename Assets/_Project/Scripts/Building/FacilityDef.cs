@@ -11,6 +11,8 @@ namespace Yawha.Building
 
         [Header("수치 (나중에 시트로 덮어쓸 수 있는 값)")]
         [SerializeField] private Vector2Int size = Vector2Int.one;
+        [Tooltip("0:+Z, 1:+X, 2:-Z, 3:-X")]
+        [SerializeField, Range(0, 3)] private int frontSide = 0;
         [SerializeField] private int cost;
         [SerializeField] private float buildMinutes;
 
@@ -20,6 +22,7 @@ namespace Yawha.Building
         public string Id => id;
         public string DisplayName => displayName;
         public Vector2Int Size => size;
+        public int FrontSide => frontSide;
         public int Cost => cost;
         public float BuildMinutes => buildMinutes;
         public GameObject Prefab => prefab;

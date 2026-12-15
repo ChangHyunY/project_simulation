@@ -112,7 +112,7 @@ namespace Yawha.Building
 
             bool show = controller.HasTarget;
             arrow.SetActive(show);
-            arrow.transform.SetPositionAndRotation(controller.FrontPosition + Vector3.up * 0.2f, controller.TargetRotation);
+            arrow.transform.SetPositionAndRotation(controller.FrontPosition + Vector3.up * 0.2f, controller.FrontRotation);
         }
 
         private void ApplyMaterial(bool valid)
