@@ -15,6 +15,8 @@ namespace Yawha.Building
         private readonly List<Vector2Int> cells = new();
         private readonly List<Vector2Int> frontCells = new();
 
+        private int nextId = 1;
+
         public IReadOnlyList<Vector2Int> Cells => cells;
         public IReadOnlyList<Vector2Int> FrontCells => frontCells;
 
@@ -133,16 +135,24 @@ namespace Yawha.Building
         // 지금은 로그만 (실제 놓기는 5단계)
         private void OnPlace(InputAction.CallbackContext ctx)
         {
-            Vector2 screenPos = input.Build.Point.ReadValue<Vector2>();
-            Debug.Log($"Place: {screenPos}");
+            if (!HasTarget) return;
+            if (!IsValid)
+            {
+                Debug.Log($"놓을 수 없습니다: {Result}");
+                return;
+            }
+            floor.Occupy(cells, nextId++);
         }
 
         private PlaceResult Evaluate()
         {
-            foreach(var c in cells)
-                if(!floor.IsBuildable(c)) 
+            foreach (var c in cells)
+                if (!floor.IsBuildable(c))
                     return PlaceResult.OutOfArea;
-                
+
+            foreach (var c in cells)
+                if (floor.IsOccupied(c)) return PlaceResult.Overlap;
+
             return PlaceResult.Ok;
         }
     }

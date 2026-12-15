@@ -4,7 +4,7 @@ namespace Yawha.Building
     {
         Ok,
         OutOfArea,
-        // Overlap,
+        Overlap,
         // FrontBlocked,
         // NotEnoughGold
     }

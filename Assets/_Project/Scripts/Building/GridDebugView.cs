@@ -46,16 +46,25 @@ namespace Yawha.Building
             var prevColor = Gizmos.color;
             var flat = new Vector3(grid.CellSize, 0.02f, grid.CellSize);
 
-            // 건설 영역 밖 칸을 어둡게
-            Gizmos.color = new Color(0.1f, 0.1f, 0.1f, 0.35f);
+            // 건설 영역 밖 칸은 어둡게, 점유된 칸은 파랗게
+            var outsideColor = new Color(0.1f, 0.1f, 0.1f, 0.35f);
+            var occupiedColor = new Color(0.2f, 0.4f, 1f, 0.5f);
             var areaFlat = new Vector3(grid.CellSize, 0.01f, grid.CellSize);
             for (int z = 0; z < grid.Depth; z++)
             {
                 for (int x = 0; x < grid.Width; x++)
                 {
                     var c = new Vector2Int(x, z);
-                    if (!floor.IsBuildable(c))
+                    if (floor.IsOccupied(c))
+                    {
+                        Gizmos.color = occupiedColor;
                         Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift * 0.5f, areaFlat);
+                    }
+                    else if (!floor.IsBuildable(c))
+                    {
+                        Gizmos.color = outsideColor;
+                        Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift * 0.5f, areaFlat);
+                    }
                 }
             }
 
