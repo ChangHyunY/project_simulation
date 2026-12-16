@@ -13,7 +13,7 @@ namespace Yawha.Building
 
         private NavMeshAgent agent;
         private LineRenderer line;
-        private readonly NavMeshPath path = new();
+        private NavMeshPath path;   // 생성자에서 만들면 안 됨 (Unity 예외) → 처음 쓸 때 만든다
 
         private void Start()
         {
@@ -71,6 +71,7 @@ namespace Yawha.Building
                 Debug.Log("[NavDebug] 그곳은 걸을 수 없어요");
                 return;
             }
+            path ??= new NavMeshPath();
             agent.CalculatePath(hit.position, path);
             if (path.status != NavMeshPathStatus.PathComplete)
             {
