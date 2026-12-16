@@ -1382,7 +1382,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1296926216}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -2086,6 +2086,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bb0cbb9bd4f34384b895e5ca5fd9685c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.BankruptView
+--- !u!1001 &1580246731
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications: []
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: dfdb95838d31430db3e932bb515b9237, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2099,3 +2112,4 @@ SceneRoots:
   - {fileID: 1991458809}
   - {fileID: 1655034190}
   - {fileID: 704112001}
+  - {fileID: 1580246731}
