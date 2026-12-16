@@ -2,12 +2,23 @@ namespace Yawha.Building
 {
     using UnityEngine;
 
+    public enum FacilityCategory
+    {
+        Structure,  // 구조: 바닥, 벽, 문, 계단
+        Production, // 생산: 정제대, 조제대, 연구대, 약초 보관함, 조리대
+        Sales,      // 판매: 포션 거치대, 계산대
+        StaffLife,  // 직원 생활: 침대, 식탁, 의자, 오락 가구
+        Decor,      // 장식
+    }
+
     [CreateAssetMenu(menuName = "Yawha/Building/Facility Def", fileName = "FacilityDef")]
     public class FacilityDef : ScriptableObject
     {
         [Header("식별")]
         [SerializeField] private string id;
         [SerializeField] private string displayName;
+        [SerializeField] private FacilityCategory category = FacilityCategory.Production;
+        [SerializeField, TextArea] private string description;
 
         [Header("수치 (나중에 시트로 덮어쓸 수 있는 값)")]
         [SerializeField] private Vector2Int size = Vector2Int.one;
@@ -20,7 +31,9 @@ namespace Yawha.Building
         [SerializeField] private GameObject prefab;
 
         public string Id => id;
-        public string DisplayName => displayName;
+        public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
+        public FacilityCategory Category => category;
+        public string Description => description;
         public Vector2Int Size => size;
         public int FrontSide => frontSide;
         public int Cost => cost;

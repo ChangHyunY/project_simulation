@@ -1,6 +1,7 @@
 namespace Yawha.Core
 {
     using System;
+    using System.Collections.Generic;
     using UnityEngine;
 
     [DefaultExecutionOrder(-100)]
@@ -22,6 +23,27 @@ namespace Yawha.Core
         public event Action<long> OnNewDay;
         public event Action OnDayStart;
         public event Action OnNightStart;
+
+        // 게임 시작부터 지난 게임 분 (06:00 = 0). 타이머와 진행도 계산의 기준.
+        public long TotalMinutes => Math.Max(0, lastAbsMin);
+        public int Day => (int)(TotalMinutes / MinutesPerDay);
+        public int ClockMinutes => (DayStart + (int)(TotalMinutes % MinutesPerDay)) % MinutesPerDay;   // 0~1439, 자정 = 0
+        public int Hour => ClockMinutes / Minutes;
+        public int Minute => ClockMinutes % Minutes;
+        public bool IsNight => TotalMinutes % MinutesPerDay >= DayMinutes;
+
+        // 게임 시간 타이머: minutes 분 뒤에 한 번 부른다. 일시정지하면 같이 멈춘다.
+        private readonly struct Timer
+        {
+            public Timer(int id, long due, Action callback) { Id = id; Due = due; Callback = callback; }
+            public int Id { get; }
+            public long Due { get; }
+            public Action Callback { get; }
+        }
+
+        private readonly List<Timer> timers = new();
+        private readonly List<Timer> firing = new();
+        private int nextTimerId = 1;
 
 
         private void Update()
@@ -45,7 +67,51 @@ namespace Yawha.Core
                     OnDayStart?.Invoke();
                 }
                 if (off == DayMinutes) OnNightStart?.Invoke();
+                FireTimers(lastAbsMin);
             }
+        }
+
+        public int Schedule(float minutes, Action callback)
+        {
+            if (callback == null) return 0;
+            long due = TotalMinutes + Math.Max(1, (long)Math.Ceiling(minutes));
+            int id = nextTimerId++;
+            timers.Add(new Timer(id, due, callback));
+            return id;
+        }
+
+        public bool Cancel(int id)
+        {
+            for (int i = 0; i < timers.Count; i++)
+            {
+                if (timers[i].Id != id) continue;
+                timers.RemoveAt(i);
+                return true;
+            }
+            return false;
+        }
+
+        // 남은 게임 분. 없는 타이머면 -1.
+        public long RemainingMinutes(int id)
+        {
+            foreach (var t in timers)
+                if (t.Id == id) return Math.Max(0, t.Due - TotalMinutes);
+            return -1;
+        }
+
+        private void FireTimers(long now)
+        {
+            if (timers.Count == 0) return;
+            firing.Clear();
+            for (int i = timers.Count - 1; i >= 0; i--)
+            {
+                if (timers[i].Due > now) continue;
+                firing.Add(timers[i]);
+                timers.RemoveAt(i);
+            }
+            // 등록 순서대로 부른다 (뒤에서 지웠으니 거꾸로).
+            for (int i = firing.Count - 1; i >= 0; i--)
+                firing[i].Callback();
         }
 
         public void SetSpeed(int s)
