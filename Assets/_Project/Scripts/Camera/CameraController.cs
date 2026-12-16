@@ -25,16 +25,8 @@ namespace Yawha.Camera
 
         private void Awake()
         {
-            input = new GameInput();
+            input = InputManager.Instance.Actions;
             dist = cam.localPosition.magnitude;
-        }
-
-        private void OnEnable() { input.Camera.Enable(); }
-
-        private void OnDisable()
-        {
-            input.Camera.Disable();
-            input.Dispose();
         }
 
         private void Update()
