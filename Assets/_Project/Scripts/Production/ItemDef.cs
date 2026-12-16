@@ -19,6 +19,8 @@ namespace Yawha.Production
         [SerializeField] private ItemCategory category;
         [Tooltip("물약 기본 가격 (다른 아이템은 0)")]
         [SerializeField] private int price;
+        [Tooltip("음식: 먹으면 줄어드는 배고픔")]
+        [SerializeField] private int nutrition;
         [Tooltip("아이콘이 없을 때 칸 색")]
         [SerializeField] private Color color = Color.white;
 
@@ -26,6 +28,7 @@ namespace Yawha.Production
         public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
         public ItemCategory Category => category;
         public int Price => price;
+        public int Nutrition => nutrition;
         public Color Color => color;
 
         private void OnValidate()

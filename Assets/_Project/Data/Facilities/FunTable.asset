@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c7f724f83b61342acc7f7e8969bbcb, type: 3}
+  m_Name: FunTable
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.FacilityDef
+  id: fun
+  displayName: "\uc624\ub77d \ud0c1\uc790"
+  category: 3
+  description: "\uc790\uc720 \uc2dc\uac04 1\uc21c\uc704 \u00b7 \uc2a4\ud2b8\ub808\uc2a4 \ud06c\uac8c \uac10\uc18c"
+  edgeKind: 0
+  size: {x: 2, y: 1}
+  frontSide: 0
+  cost: 90
+  buildMinutes: 60
+  role: 8
+  workType: 4
+  recipes: []
+  capacity: 2
+  outputLimit: 5
+  prefab: {fileID: 0}

@@ -5,7 +5,7 @@ namespace Yawha.Staff
     using UnityEngine;
 
     // 직원 한 명의 데이터 (고용 후보도 같은 형태). 화면의 캡슐은 Worker가 맡는다.
-    public sealed class StaffMember
+    public sealed partial class StaffMember
     {
         private readonly int[] jobPriority = new int[Jobs.Count];
         private readonly int[] zonePriority = new int[2];
@@ -49,7 +49,7 @@ namespace Yawha.Staff
                 k += tr.AllWork;
                 k += outdoor ? tr.Outdoor : tr.Indoor;
             }
-            return Mathf.Max(0.2f, k);
+            return Mathf.Max(0.2f, k) * NeedWorkFactor;
         }
 
         public float MoveSpeed(bool hauling)
@@ -60,7 +60,7 @@ namespace Yawha.Staff
                 k += tr.Move;
                 if (hauling) k += tr.HaulMove;
             }
-            return Mathf.Max(0.3f, k);
+            return Mathf.Max(0.3f, k) * NeedMoveFactor;
         }
 
         public float GatherTimeScale()

@@ -9,13 +9,19 @@ namespace Yawha.Staff
         Stock,      // 진열
         Brew,       // 조제
         Refine,     // 정제
-        Cook,       // 조리 (욕구 단계에서)
+        Cook,       // 조리
         Research,   // 연구 (연구 단계에서)
         Clean,      // 정리 (청결 단계에서)
         Gather,     // 채집 (실외)
     }
 
     public enum WorkZone { Indoor, Outdoor }
+
+    // 직원 하루 일정 한 칸 (1시간)
+    public enum Block { Work, Meal, Free, Sleep }
+
+    // 지금 하는 일에 따라 욕구가 바뀌는 방식
+    public enum NeedMode { Idle, Working, Eating, SleepBed, SleepFloor, RelaxFun, RelaxSeat, Wander }
 
     public static class Jobs
     {
@@ -29,7 +35,9 @@ namespace Yawha.Staff
         public static string ZoneName(WorkZone z) => z == WorkZone.Indoor ? "실내" : "실외";
 
         // 아직 작업을 만들어 내는 시스템이 없는 종류 (표에는 보이지만 일감이 생기지 않는다)
-        public static bool Implemented(JobType t) => t != JobType.Cook && t != JobType.Research && t != JobType.Clean;
+        public static bool Implemented(JobType t) => t != JobType.Research && t != JobType.Clean;
+
+        public static string BlockName(Block b) => b switch { Block.Work => "일과", Block.Meal => "식사", Block.Free => "자유", _ => "수면" };
 
         public static string PriorityText(int p) => p == Off ? "x" : p.ToString();
     }

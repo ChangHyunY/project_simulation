@@ -16,6 +16,8 @@ namespace Yawha.Staff
         [Header("채집 (산농원)")]
         [SerializeField] private ItemDef gatherItem;
         [SerializeField] private int basketSize = 6;
+        [SerializeField] private ItemDef berryItem;
+        [SerializeField] private int berryCount = 3;
         [Tooltip("산농원에 머무는 게임 분")]
         [SerializeField] private float gatherMinutes = 60f;
         [Tooltip("마을 길 서쪽 끝 이정표 칸")]
@@ -31,6 +33,8 @@ namespace Yawha.Staff
         public IReadOnlyList<StaffMember> Candidates => candidates;
         public ItemDef GatherItem => gatherItem;
         public int BasketSize => basketSize;
+        public ItemDef BerryItem => berryItem;
+        public int BerryCount => berryCount;
         public float GatherMinutes => gatherMinutes;
         public Vector3 TrailEnd => floor.Grid.CellToWorldCenter(trailEnd);
         public int TotalWage
@@ -38,12 +42,15 @@ namespace Yawha.Staff
             get
             {
                 int n = 0;
-                foreach (var w in workers) n += w.Member.Wage;
+                foreach (var w in workers) n += w.Member.DailyWage;
                 return n;
             }
         }
 
         public event Action Changed;            // 직원·후보 목록이 바뀌면
+        public event Action<string> Notice;     // 알림 (불만, 퇴사)
+
+        public void Notify(string text) => Notice?.Invoke(text);
 
         private static readonly string[] namePool =
         {

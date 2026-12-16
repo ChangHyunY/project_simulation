@@ -40,6 +40,7 @@ namespace Yawha.UI
         {
             var pay = FindFirstObjectByType<Payroll>();
             if (pay != null) pay.Notice += Push;
+            if (StaffManager.Instance != null) StaffManager.Instance.Notice += Push;
             var pm = ProductionManager.Instance;
             if (pm != null) pm.HerbFieldOpened += () => Push("약초밭(산농원)이 열렸어요! 직원 창에서 실외·채집 우선순위를 확인하세요.");
             var cm = CustomerManager.Instance;

@@ -11,7 +11,16 @@ namespace Yawha.Staff
             Label = label;
         }
 
-        public JobType Type { get; }
+        // 욕구 행동(식사·수면·휴식)은 작업 종류가 없다
+        protected Job(string label, NeedMode mode)
+        {
+            Label = label;
+            Mode = mode;
+        }
+
+        public JobType? Type { get; }
+        public bool IsWork => Type != null;
+        public NeedMode Mode { get; protected set; } = NeedMode.Working;
         public string Label { get; protected set; }
 
         public abstract IEnumerator Run(Worker w);
