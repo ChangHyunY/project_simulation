@@ -1535,6 +1535,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 310aa94ec96e3ed4c8e4ea30c4e76b89, type: 2}
+  - {fileID: 2100000, guid: e3802244b772482ab8b45840c13fc334, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1637,6 +1638,7 @@ GameObject:
   - component: {fileID: 1991458811}
   - component: {fileID: 1991458812}
   - component: {fileID: 1991458813}
+  - component: {fileID: 1991458814}
   m_Layer: 0
   m_Name: GameSystem
   m_TagString: Untagged
@@ -1706,6 +1708,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.BuildController
   floor: {fileID: 1991458812}
   cam: {fileID: 330585545}
+  facilities: {fileID: 1991458814}
 --- !u!114 &1991458812
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1740,6 +1743,113 @@ MonoBehaviour:
   invalidMaterial: {fileID: 2100000, guid: aacd0cdb0f3a1c14b89ea5581d5cd2c7, type: 2}
   arrowPrefab: {fileID: 6560796884904219700, guid: 5c28533901c1b8440b802380894442f9, type: 3}
   arrowMaterial: {fileID: 2100000, guid: 1078912449a6ccb4f874ec1ef60e1737, type: 2}
+--- !u!114 &1991458814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1991458807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb11e8e688ac4c229cf84e39491d0aea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.FacilityManager
+  floor: {fileID: 1991458812}
+  plannedMaterial: {fileID: 2100000, guid: d8936bfb3b524001800b83fa2d22e20a, type: 2}
+  demolishMaterial: {fileID: 2100000, guid: aacd0cdb0f3a1c14b89ea5581d5cd2c7, type: 2}
+  instantBuild: 0
+--- !u!1 &704112000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 704112001}
+  - component: {fileID: 704112002}
+  - component: {fileID: 704112003}
+  - component: {fileID: 704112004}
+  - component: {fileID: 704112005}
+  m_Layer: 5
+  m_Name: HUD
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &704112001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &704112002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5b3493bcb7344d2a2b227716ff9d02a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.HudCanvas
+  sortingOrder: 10
+--- !u!114 &704112003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bca8aa256b5f437ab92cf716081ca1d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.GoldView
+--- !u!114 &704112004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77570bbe34e84a4099c68a784ea3a638, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.BottomMenuView
+  build: {fileID: 1991458811}
+--- !u!114 &704112005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61a5c0aadb46414d91124df50d29ea83, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.BuildHudView
+  controller: {fileID: 1991458811}
+  facilities: {fileID: 1991458814}
+  items:
+  - {fileID: 11400000, guid: 8c6aa7d2277f20c44b85b9dd61fd316e, type: 2}
+  - {fileID: 11400000, guid: 517ddc309b355c843b1ddf710c2c466f, type: 2}
+  - {fileID: 11400000, guid: 66093cacc35b4c74691ea310427aa3f9, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -1752,3 +1862,4 @@ SceneRoots:
   - {fileID: 1296926220}
   - {fileID: 1991458809}
   - {fileID: 1655034190}
+  - {fileID: 704112001}

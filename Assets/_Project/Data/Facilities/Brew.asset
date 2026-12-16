@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.FacilityDef
   id: brew
   displayName: "\uBB3C\uC57D \uC81C\uC870\uB300"
+  category: 1
+  description: "\uac00\ub8e8 \u2192 \ud68c\ubcf5 \ubb3c\uc57d"
   size: {x: 2, y: 1}
   cost: 200
   buildMinutes: 120

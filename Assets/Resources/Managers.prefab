@@ -78,7 +78,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 848b4d9550f21544f8d94a805acbe4fc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Yawha.Core.Wallet
-  startGold: 100
+  startGold: 1000
 --- !u!1 &7993766143900286850
 GameObject:
   m_ObjectHideFlags: 0

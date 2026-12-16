@@ -3,6 +3,7 @@ namespace Yawha.Building
     using System;
     using System.Collections.Generic;
     using UnityEngine;
+    using UnityEngine.EventSystems;
     using UnityEngine.InputSystem;
     using Yawha.Core;
 
@@ -10,12 +11,11 @@ namespace Yawha.Building
     {
         [SerializeField] private ShopFloor floor;
         [SerializeField] private Camera cam;
+        [SerializeField] private FacilityManager facilities;
 
         private GameInput input;
         private readonly List<Vector2Int> cells = new();
         private readonly List<Vector2Int> frontCells = new();
-
-        private int nextId = 1;
 
         public IReadOnlyList<Vector2Int> Cells => cells;
         public IReadOnlyList<Vector2Int> FrontCells => frontCells;
@@ -32,14 +32,23 @@ namespace Yawha.Building
         public PlaceResult Result { get; private set; }
         public bool IsValid => Result == PlaceResult.Ok;
 
+        // 철거 도구: 고른 가구 대신 마우스 아래 가구를 지운다.
+        public bool DemolishMode { get; private set; }
+        public PlacedFacility DemolishTarget { get; private set; }
+        public bool PointerOverUI { get; private set; }
+
 
         public event Action<bool> ModeChanged;          // 켜짐/꺼짐
         public event Action<FacilityDef> SelectionChanged;
+        public event Action<bool> DemolishModeChanged;
+        public event Action<PlacedFacility> DemolishTargetChanged;
+        public event Action<PlacedFacility> Placed;   // 놓기 성공
 
         private void Awake()
         {
             input = InputManager.Instance.Actions;
             if (cam == null) cam = Camera.main;
+            if (facilities == null) facilities = FindFirstObjectByType<FacilityManager>();
         }
 
 
@@ -66,7 +75,15 @@ namespace Yawha.Building
             HasTarget = false;
             Result = PlaceResult.OutOfArea;
 
-            if (!IsActive || Selected == null || floor == null || cam == null) return;
+            // 입력 콜백 안에서는 IsPointerOverGameObject가 틀린 값을 줄 수 있어서 여기서 저장해 둔다.
+            PointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+
+            if (!IsActive || floor == null || cam == null || PointerOverUI)
+            {
+                SetDemolishTarget(null);
+                return;
+            }
+            if (Selected == null && !DemolishMode) return;
 
             var grid = floor.Grid;
 
@@ -76,7 +93,17 @@ namespace Yawha.Building
             if (!plane.Raycast(ray, out float enter)) return;
 
             var world = ray.GetPoint(enter);
-            if (!grid.TryWorldToCell(world, out var hoverCell)) return;
+            if (!grid.TryWorldToCell(world, out var hoverCell))
+            {
+                SetDemolishTarget(null);
+                return;
+            }
+
+            if (DemolishMode)
+            {
+                SetDemolishTarget(facilities != null ? facilities.At(hoverCell) : null);
+                return;
+            }
 
             var s = Footprint.RotatedSize(Selected.Size, Rot);
             int side = Footprint.FrontSideAt(Rot, Selected.FrontSide);
@@ -105,6 +132,7 @@ namespace Yawha.Building
             {
                 input.Build.Disable();
                 Select(null);
+                SetDemolishMode(false);
             }
 
             Debug.Log($"건설 모드 {(input.Build.enabled ? "켜짐" : "꺼짐")}");
@@ -115,9 +143,28 @@ namespace Yawha.Building
         public void Select(FacilityDef def)
         {
             if (def != null && !IsActive) return;
+            if (def != null) SetDemolishMode(false);
             if (Selected == def) return;
             Selected = def;
             SelectionChanged?.Invoke(def);
+        }
+
+        // 건설 패널의 철거 버튼이 부른다.
+        public void SetDemolishMode(bool on)
+        {
+            if (on && !IsActive) return;
+            if (on) Select(null);
+            if (DemolishMode == on) return;
+            DemolishMode = on;
+            if (!on) SetDemolishTarget(null);
+            DemolishModeChanged?.Invoke(on);
+        }
+
+        private void SetDemolishTarget(PlacedFacility f)
+        {
+            if (DemolishTarget == f) return;
+            DemolishTarget = f;
+            DemolishTargetChanged?.Invoke(f);
         }
 
         private void OnToggleBuild(InputAction.CallbackContext ctx) =>
@@ -132,20 +179,26 @@ namespace Yawha.Building
         private void OnCancel(InputAction.CallbackContext ctx)
         {
             if (Selected != null) Select(null);
+            else if (DemolishMode) SetDemolishMode(false);
             else SetActive(false);
         }
 
-        // 지금은 로그만 (실제 놓기는 5단계)
         private void OnPlace(InputAction.CallbackContext ctx)
         {
-            if (!HasTarget) return;
-            if (!IsValid)
+            if (PointerOverUI || facilities == null) return;
+
+            if (DemolishMode)
             {
-                Debug.Log($"놓을 수 없습니다: {Result}");
+                if (DemolishTarget != null) facilities.Demolish(DemolishTarget.Id);
+                SetDemolishTarget(null);
                 return;
             }
-            floor.Occupy(cells, nextId++);
-            floor.ReserveFront(frontCells);
+
+            if (!HasTarget || !IsValid) return;
+            var placed = facilities.Place(Selected, Anchor, Rot, cells, frontCells);
+            if (placed == null) return;
+            // 다음 프레임 Evaluate에서 겹침으로 빨갛게 바뀐다. 같은 가구 선택은 그대로 둔다.
+            Placed?.Invoke(placed);
         }
 
         private PlaceResult Evaluate()

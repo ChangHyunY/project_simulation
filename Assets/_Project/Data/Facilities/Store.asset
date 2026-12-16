@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.FacilityDef
   id: store
   displayName: "\uC57D\uCD08 \uBCF4\uAD00\uD568"
+  category: 1
+  description: "\uacf5\uc6a9 \ucc3d\uace0 \uce78"
   size: {x: 1, y: 1}
   cost: 60
   buildMinutes: 30

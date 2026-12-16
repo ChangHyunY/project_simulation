@@ -15,6 +15,7 @@ namespace Yawha.Building
         private Renderer[] renderers;
         private bool? lastValid;
         private GameObject arrow;
+        private PlacedFacility highlighted;
 
         private void Awake()
         {
@@ -25,6 +26,7 @@ namespace Yawha.Building
         {
             if (controller == null) return;
             controller.SelectionChanged += OnSelectionChanged;
+            controller.DemolishTargetChanged += OnDemolishTargetChanged;
         }
 
         private void OnDisable()
@@ -32,6 +34,16 @@ namespace Yawha.Building
             if (ghost != null) Destroy(ghost);
             if (controller == null) return;
             controller.SelectionChanged -= OnSelectionChanged;
+            controller.DemolishTargetChanged -= OnDemolishTargetChanged;
+            OnDemolishTargetChanged(null);
+        }
+
+        // 철거 도구로 가리킨 가구를 빨갛게
+        private void OnDemolishTargetChanged(PlacedFacility f)
+        {
+            if (highlighted != null && highlighted.View != null) highlighted.View.SetHighlight(null);
+            highlighted = f;
+            if (highlighted != null && highlighted.View != null) highlighted.View.SetHighlight(invalidMaterial);
         }
 
         private void OnDestroy()
