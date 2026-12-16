@@ -23,6 +23,20 @@ namespace Yawha.Building
             FrontCells = new List<Vector2Int>(frontCells);
         }
 
+        // 벽·문: 엣지 하나에 놓인다. 칸은 차지하지 않는다.
+        public PlacedFacility(int id, FacilityDef def, EdgeId edge)
+        {
+            Id = id;
+            Def = def;
+            Edge = edge;
+            IsEdge = true;
+            Cells = System.Array.Empty<Vector2Int>();
+            FrontCells = System.Array.Empty<Vector2Int>();
+        }
+
+        public bool IsEdge { get; }
+        public EdgeId Edge { get; }
+
         public int Id { get; }
         public FacilityDef Def { get; }
         public Vector2Int Anchor { get; }

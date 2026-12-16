@@ -17,6 +17,12 @@ namespace Yawha.Building
         private readonly List<Vector2Int> cells = new();
         private readonly List<Vector2Int> frontCells = new();
 
+        // 벽·문: 끌어서 한 줄로 놓는다.
+        private readonly List<EdgeId> edgeLine = new();
+        private readonly List<PlaceResult> edgeResults = new();
+        private bool dragging;
+        private EdgeId dragStart;
+
         public IReadOnlyList<Vector2Int> Cells => cells;
         public IReadOnlyList<Vector2Int> FrontCells => frontCells;
 
@@ -36,6 +42,13 @@ namespace Yawha.Building
         public bool DemolishMode { get; private set; }
         public PlacedFacility DemolishTarget { get; private set; }
         public bool PointerOverUI { get; private set; }
+
+        public ShopFloor Floor => floor;
+        public bool IsEdgeMode => Selected != null && Selected.IsEdge;
+        public IReadOnlyList<EdgeId> EdgeLine => edgeLine;
+        public IReadOnlyList<PlaceResult> EdgeResults => edgeResults;
+        public int EdgeValidCount { get; private set; }
+        public bool IsDragging => dragging;
 
 
         public event Action<bool> ModeChanged;          // 켜짐/꺼짐
@@ -74,6 +87,9 @@ namespace Yawha.Building
         {
             HasTarget = false;
             Result = PlaceResult.OutOfArea;
+            edgeLine.Clear();
+            edgeResults.Clear();
+            EdgeValidCount = 0;
 
             // 입력 콜백 안에서는 IsPointerOverGameObject가 틀린 값을 줄 수 있어서 여기서 저장해 둔다.
             PointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
@@ -83,6 +99,10 @@ namespace Yawha.Building
                 SetDemolishTarget(null);
                 return;
             }
+            // 버튼을 UI 위나 화면 밖에서 뗐으면 끌기를 버린다.
+            var placeAction = input.Build.Place;
+            if (!IsEdgeMode || (dragging && !placeAction.IsPressed() && !placeAction.WasReleasedThisFrame()))
+                dragging = false;
             if (Selected == null && !DemolishMode) return;
 
             var grid = floor.Grid;
@@ -93,6 +113,12 @@ namespace Yawha.Building
             if (!plane.Raycast(ray, out float enter)) return;
 
             var world = ray.GetPoint(enter);
+            if (IsEdgeMode)
+            {
+                UpdateEdgeLine(grid, world);
+                return;
+            }
+
             if (!grid.TryWorldToCell(world, out var hoverCell))
             {
                 SetDemolishTarget(null);
@@ -101,7 +127,10 @@ namespace Yawha.Building
 
             if (DemolishMode)
             {
-                SetDemolishTarget(facilities != null ? facilities.At(hoverCell) : null);
+                var target = facilities != null ? facilities.At(hoverCell) : null;
+                if (target == null && facilities != null && grid.TryNearestEdge(world, out var de))
+                    target = facilities.AtEdge(de);
+                SetDemolishTarget(target);
                 return;
             }
 
@@ -120,6 +149,90 @@ namespace Yawha.Building
             FrontRotation = Quaternion.Euler(0, side * 90, 0);
             Result = Evaluate();
             HasTarget = true;
+        }
+
+        private void UpdateEdgeLine(FloorGrid grid, Vector3 world)
+        {
+            var place = input.Build.Place;
+            bool hasHover = grid.TryNearestEdge(world, out var hover);
+
+            if (!dragging && hasHover && place.WasPressedThisFrame())
+            {
+                dragging = true;
+                dragStart = hover;
+            }
+
+            if (dragging) BuildEdgeLine(grid, dragStart, world, edgeLine);
+            else if (hasHover) edgeLine.Add(hover);
+
+            int gold = Wallet.Instance != null ? Wallet.Instance.Gold : int.MaxValue;
+            int spend = 0;
+            foreach (var e in edgeLine)
+            {
+                var r = EvaluateEdge(e);
+                if (r == PlaceResult.Ok)
+                {
+                    if (spend + Selected.Cost > gold) r = PlaceResult.NotEnoughGold;
+                    else { spend += Selected.Cost; EdgeValidCount++; }
+                }
+                edgeResults.Add(r);
+            }
+
+            HasTarget = edgeLine.Count > 0;
+            Result = PlaceResult.Ok;
+            foreach (var r in edgeResults)
+                if (r != PlaceResult.Ok) { Result = r; break; }
+
+            if (dragging && place.WasReleasedThisFrame())
+            {
+                dragging = false;
+                for (int i = 0; i < edgeLine.Count; i++)
+                    if (edgeResults[i] == PlaceResult.Ok) facilities.PlaceEdge(Selected, edgeLine[i]);
+            }
+        }
+
+        // 시작 엣지가 놓인 격자선을 따라, 마우스가 있는 칸까지 엣지를 잇는다.
+        private static void BuildEdgeLine(FloorGrid grid, EdgeId start, Vector3 world, List<EdgeId> result)
+        {
+            result.Clear();
+            if (start.Axis == EdgeAxis.V)
+            {
+                int z = Mathf.Clamp(Mathf.FloorToInt((world.z - grid.Origin.z) / grid.CellSize), 0, grid.Depth - 1);
+                int lo = Mathf.Min(z, start.Z), hi = Mathf.Max(z, start.Z);
+                for (int i = lo; i <= hi; i++) result.Add(new EdgeId(EdgeAxis.V, start.X, i));
+            }
+            else
+            {
+                int x = Mathf.Clamp(Mathf.FloorToInt((world.x - grid.Origin.x) / grid.CellSize), 0, grid.Width - 1);
+                int lo = Mathf.Min(x, start.X), hi = Mathf.Max(x, start.X);
+                for (int i = lo; i <= hi; i++) result.Add(new EdgeId(EdgeAxis.H, i, start.Z));
+            }
+        }
+
+        private PlaceResult EvaluateEdge(EdgeId e)
+        {
+            if (!floor.IsEdgeBuildable(e)) return PlaceResult.OutOfArea;
+            if (floor.IsEdgeOccupied(e)) return PlaceResult.Overlap;
+
+            var (a, b) = floor.Grid.CellsOf(e);
+            int occA = floor.OccupantAt(a), occB = floor.OccupantAt(b);
+            if (occA != 0 && occA == occB) return PlaceResult.Overlap;     // 가구 한가운데
+
+            // 문은 지나갈 수 있으니 앞면을 막지 않는다.
+            if (Selected.EdgeKind == EdgeKind.Wall && (FrontOf(occA, b) || FrontOf(occB, a)))
+                return PlaceResult.BlocksFront;
+            return PlaceResult.Ok;
+        }
+
+        // id번 가구의 앞면 칸에 cell이 있는지
+        private bool FrontOf(int id, Vector2Int cell)
+        {
+            if (id == 0 || facilities == null) return false;
+            var f = facilities.Get(id);
+            if (f == null) return false;
+            foreach (var c in f.FrontCells)
+                if (c == cell) return true;
+            return false;
         }
 
         public void SetActive(bool on)
@@ -172,13 +285,14 @@ namespace Yawha.Building
 
         private void OnRotate(InputAction.CallbackContext ctx)
         {
-            if (Selected == null) return;
+            if (Selected == null || Selected.IsEdge) return;
             Rot = Footprint.NormalizeRot(Rot + 1);
         }
 
         private void OnCancel(InputAction.CallbackContext ctx)
         {
-            if (Selected != null) Select(null);
+            if (dragging) dragging = false;
+            else if (Selected != null) Select(null);
             else if (DemolishMode) SetDemolishMode(false);
             else SetActive(false);
         }
@@ -194,6 +308,7 @@ namespace Yawha.Building
                 return;
             }
 
+            if (IsEdgeMode) return;     // 벽·문은 Update에서 누르고 떼는 것으로 처리
             if (!HasTarget || !IsValid) return;
             var placed = facilities.Place(Selected, Anchor, Rot, cells, frontCells);
             if (placed == null) return;
@@ -210,9 +325,25 @@ namespace Yawha.Building
             foreach (var c in cells)
                 if (floor.IsOccupied(c)) return PlaceResult.Overlap;
 
+            // 가구 안쪽을 가로지르는 벽·문
+            var grid = floor.Grid;
+            foreach (var c in cells)
+            {
+                var right = c + Vector2Int.right;
+                var up = c + Vector2Int.up;
+                if (cells.Contains(right) && floor.IsEdgeOccupied(grid.EdgeBetween(c, right))) return PlaceResult.Overlap;
+                if (cells.Contains(up) && floor.IsEdgeOccupied(grid.EdgeBetween(c, up))) return PlaceResult.Overlap;
+            }
+
             foreach (var c in frontCells)
                 if (!floor.IsBuildable(c) || floor.IsOccupied(c))
                     return PlaceResult.FrontBlocked;
+
+            // 가구와 앞면 칸 사이에 벽이 있으면 직원이 닿지 못한다.
+            foreach (var fc in frontCells)
+                foreach (var c in cells)
+                    if ((fc - c).sqrMagnitude == 1 && floor.BlocksMove(grid.EdgeBetween(c, fc)))
+                        return PlaceResult.FrontBlocked;
 
             foreach (var c in cells)
                 if (floor.IsFrontReserved(c))

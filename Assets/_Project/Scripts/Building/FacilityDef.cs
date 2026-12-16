@@ -20,6 +20,9 @@ namespace Yawha.Building
         [SerializeField] private FacilityCategory category = FacilityCategory.Production;
         [SerializeField, TextArea] private string description;
 
+        [Tooltip("None이면 칸에 놓는 가구, Wall·Door면 칸 테두리(엣지)에 놓는다.")]
+        [SerializeField] private EdgeKind edgeKind = EdgeKind.None;
+
         [Header("수치 (나중에 시트로 덮어쓸 수 있는 값)")]
         [SerializeField] private Vector2Int size = Vector2Int.one;
         [Tooltip("0:+Z, 1:+X, 2:-Z, 3:-X")]
@@ -34,6 +37,8 @@ namespace Yawha.Building
         public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
         public FacilityCategory Category => category;
         public string Description => description;
+        public EdgeKind EdgeKind => edgeKind;
+        public bool IsEdge => edgeKind != EdgeKind.None;
         public Vector2Int Size => size;
         public int FrontSide => frontSide;
         public int Cost => cost;

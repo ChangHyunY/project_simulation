@@ -1850,6 +1850,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8c6aa7d2277f20c44b85b9dd61fd316e, type: 2}
   - {fileID: 11400000, guid: 517ddc309b355c843b1ddf710c2c466f, type: 2}
   - {fileID: 11400000, guid: 66093cacc35b4c74691ea310427aa3f9, type: 2}
+  - {fileID: 11400000, guid: 452f54af9622464c884506c9e139c540, type: 2}
+  - {fileID: 11400000, guid: 2aa3d44fb63a44019d7c45f5cdeab064, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

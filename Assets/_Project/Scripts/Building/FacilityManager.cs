@@ -50,6 +50,7 @@ namespace Yawha.Building
         public PlacedFacility Get(int id) => facilities.TryGetValue(id, out var f) ? f : null;
 
         public PlacedFacility At(Vector2Int cell) => Get(floor.OccupantAt(cell));
+        public PlacedFacility AtEdge(EdgeId e) => Get(floor.EdgeOccupantAt(e));
 
         // 검사는 BuildController.Evaluate가 이미 했다고 보고, 돈만 다시 확인한다.
         public PlacedFacility Place(FacilityDef def, Vector2Int anchor, int rot,
@@ -69,20 +70,42 @@ namespace Yawha.Building
             FacilityView.Create(f, root, pos, Quaternion.Euler(0f, f.Rot * 90f, 0f), plannedMaterial);
             f.View.SetPlanned(true);
 
+            StartBuild(f);
+            return f;
+        }
+
+        // 벽·문 하나. 검사는 BuildController가 했다고 본다.
+        public PlacedFacility PlaceEdge(FacilityDef def, EdgeId edge)
+        {
+            var wallet = Wallet.Instance;
+            if (wallet != null && !wallet.TrySpend(def.Cost)) return null;
+
+            var f = new PlacedFacility(nextId++, def, edge);
+            facilities.Add(f.Id, f);
+            floor.OccupyEdge(edge, f.Id, def.EdgeKind);
+
+            var grid = floor.Grid;
+            var view = FacilityView.Create(f, root, grid.EdgeToWorldCenter(edge), Quaternion.identity, plannedMaterial);
+            view.FitToEdge(edge.Axis, grid.CellSize);
+            view.SetPlanned(true);
+
+            StartBuild(f);
+            return f;
+        }
+
+        private void StartBuild(PlacedFacility f)
+        {
             Planned?.Invoke(f);
 
             var tm = TimeManager.Instance;
-            if (instantBuild || tm == null || def.BuildMinutes <= 0f)
+            if (instantBuild || tm == null || f.Def.BuildMinutes <= 0f)
             {
                 Complete(f);
+                return;
             }
-            else
-            {
-                f.StartMinute = tm.TotalMinutes;
-                f.TotalMinutes = Math.Max(1, (long)Math.Ceiling(def.BuildMinutes));
-                f.TimerId = tm.Schedule(def.BuildMinutes, () => Complete(f));
-            }
-            return f;
+            f.StartMinute = tm.TotalMinutes;
+            f.TotalMinutes = Math.Max(1, (long)Math.Ceiling(f.Def.BuildMinutes));
+            f.TimerId = tm.Schedule(f.Def.BuildMinutes, () => Complete(f));
         }
 
         // 짓는 중이든 완공 후든 칸을 비우고 비용을 모두 돌려준다 (환불 비율은 아직 미정 → 전액).
@@ -94,8 +117,12 @@ namespace Yawha.Building
                 TimeManager.Instance.Cancel(f.TimerId);
 
             facilities.Remove(id);
-            floor.Release(f.Cells);
-            floor.ReleaseFront(f.FrontCells);
+            if (f.IsEdge) floor.ReleaseEdge(f.Edge);
+            else
+            {
+                floor.Release(f.Cells);
+                floor.ReleaseFront(f.FrontCells);
+            }
             if (f.View != null) Destroy(f.View.gameObject);
             if (Wallet.Instance != null) Wallet.Instance.Add(f.Def.Cost);
 

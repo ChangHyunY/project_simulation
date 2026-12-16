@@ -3,6 +3,8 @@ namespace Yawha.Building
     using System.Collections.Generic;
     using UnityEngine;
 
+    public enum EdgeKind { None, Wall, Door }
+
     public sealed class ShopFloor : MonoBehaviour
     {
         [SerializeField] private int width = 12;
@@ -14,6 +16,8 @@ namespace Yawha.Building
 
         private int[] occupant;     // 칸마다 놓인 것의 번호, 0 = 비어있음.
         private int[] frontReserved;    // 칸마다 이 칸을 앞면으로 쓰는 가구 수
+        private readonly Dictionary<EdgeId, int> edgeOccupant = new();   // 엣지에 놓인 벽·문 번호
+        private readonly Dictionary<EdgeId, EdgeKind> edgeKind = new();
 
         private FloorGrid grid;
         public FloorGrid Grid
@@ -69,6 +73,35 @@ namespace Yawha.Building
                 if (!Grid.InBounds(c)) continue;
                 occupant[Index(c)] = 0;
             }
+        }
+
+        // 벽은 엣지 양쪽 칸이 모두 건설 영역 안이어야 놓을 수 있다.
+        public bool IsEdgeBuildable(EdgeId e)
+        {
+            if (!Grid.IsValidEdge(e)) return false;
+            var (a, b) = Grid.CellsOf(e);
+            return IsBuildable(a) && IsBuildable(b);
+        }
+
+        public bool IsEdgeOccupied(EdgeId e) => edgeOccupant.ContainsKey(e);
+        public int EdgeOccupantAt(EdgeId e) => edgeOccupant.TryGetValue(e, out var id) ? id : 0;
+        public EdgeKind EdgeKindAt(EdgeId e) => edgeKind.TryGetValue(e, out var k) ? k : EdgeKind.None;
+
+        // 지나갈 수 없는 엣지 (벽). 문은 지나갈 수 있다.
+        public bool BlocksMove(EdgeId e) => EdgeKindAt(e) == EdgeKind.Wall;
+
+        public void OccupyEdge(EdgeId e, int id, EdgeKind kind)
+        {
+            if (edgeOccupant.TryGetValue(e, out var old))
+                Debug.LogError($"엣지 {e}에 이미 {old}번이 있어요.");
+            edgeOccupant[e] = id;
+            edgeKind[e] = kind;
+        }
+
+        public void ReleaseEdge(EdgeId e)
+        {
+            edgeOccupant.Remove(e);
+            edgeKind.Remove(e);
         }
 
         private int Index(Vector2Int c) => c.y * Grid.Width + c.x;
