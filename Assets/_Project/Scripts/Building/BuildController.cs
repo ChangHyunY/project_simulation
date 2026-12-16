@@ -156,6 +156,10 @@ namespace Yawha.Building
             foreach (var c in cells)
                 if (floor.IsOccupied(c)) return PlaceResult.Overlap;
 
+            foreach (var c in frontCells)
+                if (!floor.IsBuildable(c) || floor.IsOccupied(c))
+                    return PlaceResult.FrontBlocked;
+
             return PlaceResult.Ok;
         }
     }

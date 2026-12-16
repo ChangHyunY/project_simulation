@@ -5,7 +5,7 @@ namespace Yawha.Building
         Ok,
         OutOfArea,
         Overlap,
-        // FrontBlocked,
+        FrontBlocked,
         // NotEnoughGold
     }
 }
