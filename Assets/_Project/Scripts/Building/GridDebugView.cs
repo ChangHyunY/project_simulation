@@ -1,16 +1,11 @@
 namespace Yawha.Building
 {
-    using System.Collections.Generic;
     using UnityEngine;
     using UnityEngine.InputSystem;
 
     public class GridDebugView : MonoBehaviour
     {
-        [SerializeField] private int width = 12;
-        [SerializeField] private int depth = 9;
-        [SerializeField] private float cellSize = 1f;
-        private FloorGrid grid;
-
+        [SerializeField] private ShopFloor floor;
         [SerializeField] private Camera cam;
         private bool hasHover;
         private Vector2Int hoverCell;
@@ -19,28 +14,19 @@ namespace Yawha.Building
         [SerializeField] private FacilityDef brew;  // 2×1
         [SerializeField] private FacilityDef bed;   // 1×2
 
-        private readonly List<Vector2Int> footCells = new();
-        private readonly List<Vector2Int> frontCells = new();
-        private bool hasFoot;
-
         private EdgeId? hoverEdge;
 
         [SerializeField] private BuildController controller;
 
-        private FloorGrid Build() => new FloorGrid(width, depth, transform.position, cellSize);
-
-        private void OnValidate() => grid = Build();
-
         private void Awake()
         {
-            grid = Build();
             if (cam == null) cam = Camera.main;
         }
 
         private void OnDrawGizmos()
         {
-            if (grid == null || grid.Origin != transform.position)
-                grid = Build();
+            if (floor == null) return;
+            var grid = floor.Grid;
 
             var lift = Vector3.up * 0.01f;
             for (int z = 0; z <= grid.Depth; ++z)
@@ -60,8 +46,48 @@ namespace Yawha.Building
             var prevColor = Gizmos.color;
             var flat = new Vector3(grid.CellSize, 0.02f, grid.CellSize);
 
+            // 점유된 칸은 파랗게, 앞면 예약 칸은 옅은 노랑, 건설 영역 밖 칸은 어둡게
+            var outsideColor = new Color(0.1f, 0.1f, 0.1f, 0.35f);
+            var occupiedColor = new Color(0.2f, 0.4f, 1f, 0.5f);
+            var reservedColor = new Color(1f, 0.85f, 0.2f, 0.25f);
+            var areaFlat = new Vector3(grid.CellSize, 0.01f, grid.CellSize);
+            for (int z = 0; z < grid.Depth; z++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    var c = new Vector2Int(x, z);
+                    if (floor.IsOccupied(c))
+                    {
+                        Gizmos.color = occupiedColor;
+                        Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift * 0.5f, areaFlat);
+                    }
+                    else if (floor.IsFrontReserved(c))
+                    {
+                        Gizmos.color = reservedColor;
+                        Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift * 0.5f, areaFlat);
+                    }
+                    else if (!floor.IsBuildable(c))
+                    {
+                        Gizmos.color = outsideColor;
+                        Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift * 0.5f, areaFlat);
+                    }
+                }
+            }
+
+            // 입구 칸 (길 막힘 검사의 시작점)
+            Gizmos.color = new Color(0.31f, 0.82f, 0.71f, 0.6f);
+            Gizmos.DrawCube(grid.CellToWorldCenter(floor.Entrance) + lift, flat);
+
+            // 놓인 벽(빨강 계열)과 문(초록 계열)
+            for (int z = 0; z <= grid.Depth; z++)
+                for (int x = 0; x <= grid.Width; x++)
+                {
+                    DrawEdgeGizmo(grid, new EdgeId(EdgeAxis.V, x, z), lift);
+                    DrawEdgeGizmo(grid, new EdgeId(EdgeAxis.H, x, z), lift);
+                }
+
             // 가구를 고르지 않았을 때만 마우스 칸을 노랗게 (앞면 노랑과 겹치지 않게)
-            if (hasHover && !hasFoot)
+            if (hasHover && (controller == null || !controller.HasTarget))
             {
                 Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.5f);
                 Gizmos.DrawCube(grid.CellToWorldCenter(hoverCell) + lift, flat);
@@ -76,37 +102,46 @@ namespace Yawha.Building
                 Gizmos.DrawCube(grid.EdgeToWorldCenter(e) + lift, size);
             }
 
-            if (hasFoot)
+            if (controller != null && controller.HasTarget)
             {
                 Gizmos.color = new Color(0.2f, 0.8f, 0.3f, 0.6f);
                 var center = Vector3.zero;
-                foreach (var c in footCells)
+                foreach (var c in controller.Cells)
                 {
                     var p = grid.CellToWorldCenter(c);
                     Gizmos.DrawCube(p + lift, flat);
                     center += p;
                 }
-                center /= footCells.Count;
+                center /= controller.Cells.Count;
 
                 Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.6f);
-                foreach (var c in frontCells)
+                foreach (var c in controller.FrontCells)
                     Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift, flat);
 
                 Gizmos.color = Color.blue;
-                var forward = Quaternion.Euler(0, controller.Rot * 90, 0) * Vector3.forward;
+                var forward = controller.FrontRotation * Vector3.forward;
                 Gizmos.DrawRay(center + lift * 5, forward * grid.CellSize);
             }
 
             Gizmos.color = prevColor;
         }
 
+        private void DrawEdgeGizmo(FloorGrid grid, EdgeId e, Vector3 lift)
+        {
+            if (!grid.IsValidEdge(e)) return;
+            var kind = floor.EdgeKindAt(e);
+            if (kind == EdgeKind.None) return;
+            Gizmos.color = kind == EdgeKind.Wall ? new Color(0.8f, 0.3f, 0.2f, 0.8f) : new Color(0.3f, 0.8f, 0.3f, 0.8f);
+            var size = e.Axis == EdgeAxis.V ? new Vector3(0.1f, 0.1f, grid.CellSize) : new Vector3(grid.CellSize, 0.1f, 0.1f);
+            Gizmos.DrawCube(grid.EdgeToWorldCenter(e) + lift, size);
+        }
+
         private void Update()
         {
             hasHover = false;
-            hasFoot = false;
             hoverEdge = null;
 
-            if(controller == null) return;
+            if (controller == null || floor == null) return;
 
             var kb = Keyboard.current;
             if (kb != null)
@@ -118,6 +153,7 @@ namespace Yawha.Building
 
             if (Mouse.current == null || cam == null) return;
 
+            var grid = floor.Grid;
             var ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
             var plane = new Plane(Vector3.up, grid.Origin);
             if (!plane.Raycast(ray, out float enter)) return;
@@ -126,17 +162,6 @@ namespace Yawha.Building
             hasHover = grid.TryWorldToCell(point, out hoverCell);
             if (grid.TryNearestEdge(point, out var e))
                 hoverEdge = e;
-
-            if (hasHover && controller.IsActive && controller.Selected != null)
-            {
-                var size = controller.Selected.Size;
-                var rot = controller.Rot;
-                var s = Footprint.RotatedSize(size, rot);
-                var anchor = hoverCell - (s - Vector2Int.one) / 2;
-                Footprint.GetCells(anchor, size, rot, footCells);
-                Footprint.GetFrontCells(anchor, size, rot, frontCells);
-                hasFoot = true;
-            }
         }
     }
 }

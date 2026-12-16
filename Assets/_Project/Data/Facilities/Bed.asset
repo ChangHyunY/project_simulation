@@ -14,7 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.FacilityDef
   id: bed
   displayName: "\uCE68\uB300"
+  category: 3
+  description: "\uc9c1\uc6d0\uc774 \uc790\ub294 \uacf3"
   size: {x: 1, y: 2}
+  frontSide: 3
   cost: 80
   buildMinutes: 60
-  prefab: {fileID: 0}
+  prefab: {fileID: 9092209302836709884, guid: 6b3c3cb37411acc4b93fba75b1eaf4b7, type: 3}
+  role: 5
+  workType: 4
+  recipes: []
+  capacity: 1
+  outputLimit: 5
