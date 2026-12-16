@@ -19,7 +19,7 @@ namespace Yawha.Staff
         private Renderer[] renderers;
         private Collider body;
         private readonly Stack<IEnumerator> steps = new();
-        private readonly NavMeshPath path = new();
+        private NavMeshPath path;   // 생성자에서 만들면 안 됨 (Unity 예외) → 처음 쓸 때 만든다
         private float idleTimer;
 
         public StaffMember Member { get; private set; }
@@ -183,6 +183,7 @@ namespace Yawha.Staff
             if (!NavMesh.SamplePosition(target, out var hit, 1.5f, NavMesh.AllAreas)) yield break;
             if (!agent.isOnNavMesh) Warp(transform.position);
             if (!agent.isOnNavMesh) yield break;
+            path ??= new NavMeshPath();
             if (!agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete) yield break;
             agent.SetPath(path);
             float stuck = 0f;
