@@ -13,6 +13,7 @@ namespace Yawha.Building
         [SerializeField] private int floorIndex = 0;
 
         private int[] occupant;     // 칸마다 놓인 것의 번호, 0 = 비어있음.
+        private int[] frontReserved;    // 칸마다 이 칸을 앞면으로 쓰는 가구 수
 
         private FloorGrid grid;
         public FloorGrid Grid
@@ -77,6 +78,36 @@ namespace Yawha.Building
             int n = Grid.Width * Grid.Depth;
             if (occupant == null || occupant.Length != n)
                 occupant = new int[n];
+            if (frontReserved == null || frontReserved.Length != n)
+                frontReserved = new int[n];
+        }
+
+        public bool IsFrontReserved(Vector2Int cell)
+        {
+            if (!Grid.InBounds(cell)) return false;
+            EnsureOccupant();
+            return frontReserved[Index(cell)] > 0;
+        }
+
+        public void ReserveFront(IReadOnlyList<Vector2Int> cells)
+        {
+            EnsureOccupant();
+            foreach (var c in cells)
+            {
+                if (!Grid.InBounds(c)) continue;
+                frontReserved[Index(c)]++;
+            }
+        }
+
+        public void ReleaseFront(IReadOnlyList<Vector2Int> cells)
+        {
+            EnsureOccupant();
+            foreach (var c in cells)
+            {
+                if (!Grid.InBounds(c)) continue;
+                int i = Index(c);
+                frontReserved[i] = Mathf.Max(0, frontReserved[i] - 1);
+            }
         }
     }
 }

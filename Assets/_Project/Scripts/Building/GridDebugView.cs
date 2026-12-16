@@ -46,9 +46,10 @@ namespace Yawha.Building
             var prevColor = Gizmos.color;
             var flat = new Vector3(grid.CellSize, 0.02f, grid.CellSize);
 
-            // 건설 영역 밖 칸은 어둡게, 점유된 칸은 파랗게
+            // 점유된 칸은 파랗게, 앞면 예약 칸은 옅은 노랑, 건설 영역 밖 칸은 어둡게
             var outsideColor = new Color(0.1f, 0.1f, 0.1f, 0.35f);
             var occupiedColor = new Color(0.2f, 0.4f, 1f, 0.5f);
+            var reservedColor = new Color(1f, 0.85f, 0.2f, 0.25f);
             var areaFlat = new Vector3(grid.CellSize, 0.01f, grid.CellSize);
             for (int z = 0; z < grid.Depth; z++)
             {
@@ -58,6 +59,11 @@ namespace Yawha.Building
                     if (floor.IsOccupied(c))
                     {
                         Gizmos.color = occupiedColor;
+                        Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift * 0.5f, areaFlat);
+                    }
+                    else if (floor.IsFrontReserved(c))
+                    {
+                        Gizmos.color = reservedColor;
                         Gizmos.DrawCube(grid.CellToWorldCenter(c) + lift * 0.5f, areaFlat);
                     }
                     else if (!floor.IsBuildable(c))

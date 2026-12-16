@@ -145,6 +145,7 @@ namespace Yawha.Building
                 return;
             }
             floor.Occupy(cells, nextId++);
+            floor.ReserveFront(frontCells);
         }
 
         private PlaceResult Evaluate()
@@ -159,6 +160,10 @@ namespace Yawha.Building
             foreach (var c in frontCells)
                 if (!floor.IsBuildable(c) || floor.IsOccupied(c))
                     return PlaceResult.FrontBlocked;
+
+            foreach (var c in cells)
+                if (floor.IsFrontReserved(c))
+                    return PlaceResult.BlocksFront;
 
             return PlaceResult.Ok;
         }
