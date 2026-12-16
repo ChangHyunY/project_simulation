@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d33b93c00cad4e8380659e0b8e4bbe6a, type: 3}
+  m_Name: CookPorridge
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Production.RecipeDef
+  id: cook_porridge
+  inputs:
+  - item: {fileID: 11400000, guid: f484983fad0d4a6a9fd35a3027ef01e6, type: 2}
+    count: 2
+  output: {fileID: 11400000, guid: 3da2f8b887e045af8f5577802983639b, type: 2}
+  outputCount: 1
+  minutes: 7
+  unlocked: 1

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c7f724f83b61342acc7f7e8969bbcb, type: 3}
+  m_Name: Counter
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.FacilityDef
+  id: counter
+  displayName: "\uac00\ud310\ub300"
+  category: 2
+  description: "\uc190\ub2d8 \uc751\ub300 \uc790\ub9ac \u00b7 \uc55e\uba74 \uc190\ub2d8, \ub4b7\uba74 \uc9c1\uc6d0"
+  edgeKind: 0
+  size: {x: 2, y: 1}
+  frontSide: 0
+  cost: 100
+  buildMinutes: 60
+  role: 4
+  workType: 4
+  recipes: []
+  capacity: 30
+  outputLimit: 5
+  prefab: {fileID: 0}

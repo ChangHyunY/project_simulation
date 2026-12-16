@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c7f724f83b61342acc7f7e8969bbcb, type: 3}
+  m_Name: Refine
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.FacilityDef
+  id: refine
+  displayName: "\uc57d\ucd08 \uac00\uacf5\ub300"
+  category: 1
+  description: "\uc740\ube5b\uc78e \u2192 \uac00\ub8e8"
+  edgeKind: 0
+  size: {x: 2, y: 1}
+  frontSide: 0
+  cost: 150
+  buildMinutes: 90
+  role: 2
+  workType: 5
+  recipes:
+  - {fileID: 11400000, guid: 89907ebbe4794900b6b5b0f4e4743e21, type: 2}
+  capacity: 30
+  outputLimit: 5
+  prefab: {fileID: 0}

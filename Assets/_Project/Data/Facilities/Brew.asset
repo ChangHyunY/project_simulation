@@ -14,7 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.FacilityDef
   id: brew
   displayName: "\uBB3C\uC57D \uC81C\uC870\uB300"
+  category: 1
+  description: "\uac00\ub8e8 \u2192 \ud68c\ubcf5 \ubb3c\uc57d"
   size: {x: 2, y: 1}
   cost: 200
   buildMinutes: 120
-  prefab: {fileID: 0}
+  prefab: {fileID: 6339524767746250233, guid: feb751a15c0f25141a205102a4ba3dce, type: 3}
+  role: 2
+  workType: 4
+  recipes:
+  - {fileID: 11400000, guid: 8ca3e7bde1ad484090a6662f47f87e42, type: 2}
+  capacity: 30
+  outputLimit: 5
