@@ -74,6 +74,18 @@ namespace Yawha.Building
                 }
             }
 
+            // 입구 칸 (길 막힘 검사의 시작점)
+            Gizmos.color = new Color(0.31f, 0.82f, 0.71f, 0.6f);
+            Gizmos.DrawCube(grid.CellToWorldCenter(floor.Entrance) + lift, flat);
+
+            // 놓인 벽(빨강 계열)과 문(초록 계열)
+            for (int z = 0; z <= grid.Depth; z++)
+                for (int x = 0; x <= grid.Width; x++)
+                {
+                    DrawEdgeGizmo(grid, new EdgeId(EdgeAxis.V, x, z), lift);
+                    DrawEdgeGizmo(grid, new EdgeId(EdgeAxis.H, x, z), lift);
+                }
+
             // 가구를 고르지 않았을 때만 마우스 칸을 노랗게 (앞면 노랑과 겹치지 않게)
             if (hasHover && (controller == null || !controller.HasTarget))
             {
@@ -112,6 +124,16 @@ namespace Yawha.Building
             }
 
             Gizmos.color = prevColor;
+        }
+
+        private void DrawEdgeGizmo(FloorGrid grid, EdgeId e, Vector3 lift)
+        {
+            if (!grid.IsValidEdge(e)) return;
+            var kind = floor.EdgeKindAt(e);
+            if (kind == EdgeKind.None) return;
+            Gizmos.color = kind == EdgeKind.Wall ? new Color(0.8f, 0.3f, 0.2f, 0.8f) : new Color(0.3f, 0.8f, 0.3f, 0.8f);
+            var size = e.Axis == EdgeAxis.V ? new Vector3(0.1f, 0.1f, grid.CellSize) : new Vector3(grid.CellSize, 0.1f, 0.1f);
+            Gizmos.DrawCube(grid.EdgeToWorldCenter(e) + lift, size);
         }
 
         private void Update()

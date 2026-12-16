@@ -1,0 +1,36 @@
+namespace Yawha.Staff
+{
+    // 작업 종류. 순서는 직원 우선순위 표의 왼쪽→오른쪽 순서이고, 같은 우선순위면 왼쪽 작업을 먼저 한다.
+    public enum JobType
+    {
+        Build,      // 건설
+        Serve,      // 응대
+        Haul,       // 운반
+        Stock,      // 진열
+        Brew,       // 조제
+        Refine,     // 정제
+        Cook,       // 조리 (욕구 단계에서)
+        Research,   // 연구 (연구 단계에서)
+        Clean,      // 정리 (청결 단계에서)
+        Gather,     // 채집 (실외)
+    }
+
+    public enum WorkZone { Indoor, Outdoor }
+
+    public static class Jobs
+    {
+        public const int Count = 10;
+        public const int Off = int.MinValue;      // 우선순위 x
+
+        private static readonly string[] names = { "건설", "응대", "운반", "진열", "조제", "정제", "조리", "연구", "정리", "채집" };
+
+        public static string Name(JobType t) => names[(int)t];
+        public static WorkZone Zone(JobType t) => t == JobType.Gather ? WorkZone.Outdoor : WorkZone.Indoor;
+        public static string ZoneName(WorkZone z) => z == WorkZone.Indoor ? "실내" : "실외";
+
+        // 아직 작업을 만들어 내는 시스템이 없는 종류 (표에는 보이지만 일감이 생기지 않는다)
+        public static bool Implemented(JobType t) => t != JobType.Cook && t != JobType.Research && t != JobType.Clean;
+
+        public static string PriorityText(int p) => p == Off ? "x" : p.ToString();
+    }
+}

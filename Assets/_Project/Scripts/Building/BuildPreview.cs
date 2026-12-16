@@ -16,6 +16,7 @@ namespace Yawha.Building
         private bool? lastValid;
         private GameObject arrow;
         private PlacedFacility highlighted;
+        private readonly System.Collections.Generic.List<FacilityView> edgeGhosts = new();
 
         private void Awake()
         {
@@ -32,6 +33,7 @@ namespace Yawha.Building
         private void OnDisable()
         {
             if (ghost != null) Destroy(ghost);
+            ClearEdgeGhosts();
             if (controller == null) return;
             controller.SelectionChanged -= OnSelectionChanged;
             controller.DemolishTargetChanged -= OnDemolishTargetChanged;
@@ -54,8 +56,45 @@ namespace Yawha.Building
         private void OnSelectionChanged(FacilityDef def)
         {
             if (ghost != null) Destroy(ghost);
-            ghost = def != null ? CreateGhost(def) : null;
+            ClearEdgeGhosts();
+            ghost = def != null && !def.IsEdge ? CreateGhost(def) : null;
             lastValid = null;
+        }
+
+        private void ClearEdgeGhosts()
+        {
+            foreach (var g in edgeGhosts)
+                if (g != null) Destroy(g.gameObject);
+            edgeGhosts.Clear();
+        }
+
+        // 벽·문 줄 미리보기. 엣지마다 하나씩 재사용한다.
+        private void UpdateEdgeGhosts()
+        {
+            var line = controller.EdgeLine;
+            var results = controller.EdgeResults;
+            var def = controller.Selected;
+            var grid = controller.Floor.Grid;
+
+            while (edgeGhosts.Count < line.Count)
+            {
+                var dummy = new PlacedFacility(0, def, default);
+                var v = FacilityView.Create(dummy, transform, Vector3.zero, Quaternion.identity, null);
+                v.SetPlanned(false);
+                edgeGhosts.Add(v);
+            }
+
+            for (int i = 0; i < edgeGhosts.Count; i++)
+            {
+                var v = edgeGhosts[i];
+                bool on = i < line.Count;
+                v.gameObject.SetActive(on);
+                if (!on) continue;
+                var e = line[i];
+                v.transform.SetPositionAndRotation(grid.EdgeToWorldCenter(e), Quaternion.identity);
+                v.FitToEdge(e.Axis, grid.CellSize);
+                v.SetHighlight(results[i] == PlaceResult.Ok ? validMaterial : invalidMaterial);
+            }
         }
 
         private GameObject CreateGhost(FacilityDef def)
@@ -108,6 +147,13 @@ namespace Yawha.Building
 
         private void LateUpdate()
         {
+            if (controller != null && controller.IsEdgeMode)
+            {
+                arrow.SetActive(false);
+                UpdateEdgeGhosts();
+                return;
+            }
+
             if (controller == null || ghost == null)
             {
                 arrow.SetActive(false);

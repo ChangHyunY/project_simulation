@@ -46,6 +46,24 @@ namespace Yawha.Core
         private int nextTimerId = 1;
 
 
+        // 이번 프레임에 흐른 게임 분(소수). 직원 작업 진행, 이동 속도 같은 연속 값에 쓴다.
+        public float DeltaMinutes { get; private set; }
+        // 실제 1초에 흐르는 게임 분 (배속 반영, 일시정지면 0). 낮 1.4, 밤 2.0 (1x)
+        public float MinutesPerSecond => Speed * (IsNight ? NightMinutes / NightLen : DayMinutes / DayLen);
+        private double exactMinutes;
+
+        // 파산 후 처음부터: 시계와 타이머를 게임 시작 상태로
+        public void ResetClock()
+        {
+            totalRealSeconds = 0;
+            exactMinutes = 0;
+            lastAbsMin = -1;
+            timers.Clear();
+            DeltaMinutes = 0f;
+            Speed = 1;
+            beforeSpeed = 1;
+        }
+
         private void Update()
         {
             double dt = Math.Min(Time.unscaledDeltaTime, 0.1);
@@ -53,6 +71,9 @@ namespace Yawha.Core
             long day = (long)(totalRealSeconds / OneDayLen);
             double t = totalRealSeconds - day * OneDayLen;
             double offset = t < DayLen ? t / DayLen * DayMinutes : DayMinutes + (t - DayLen) / NightLen * NightMinutes;  // 0~1440
+            double exact = day * MinutesPerDay + offset;
+            DeltaMinutes = (float)(exact - exactMinutes);
+            exactMinutes = exact;
             long absMin = day * MinutesPerDay + (long)offset;
             while (lastAbsMin < absMin)
             {

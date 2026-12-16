@@ -131,6 +131,73 @@ namespace Yawha.UI
             return h;
         }
 
+        public static VerticalLayoutGroup Column(GameObject go, float spacing, int pad, bool fit = true)
+        {
+            var v = go.AddComponent<VerticalLayoutGroup>();
+            v.spacing = spacing;
+            v.padding = new RectOffset(pad, pad, pad, pad);
+            v.childAlignment = TextAnchor.UpperLeft;
+            v.childControlWidth = true;
+            v.childControlHeight = true;
+            v.childForceExpandWidth = true;
+            v.childForceExpandHeight = false;
+            if (fit)
+            {
+                var f = go.AddComponent<ContentSizeFitter>();
+                f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            }
+            return v;
+        }
+
+        // 레이아웃 그룹 안에서 쓸 크기 (-1이면 그 축은 맡긴다)
+        public static T Size<T>(this T c, float width, float height) where T : Component
+        {
+            if (!c.TryGetComponent<LayoutElement>(out var le)) le = c.gameObject.AddComponent<LayoutElement>();
+            if (width >= 0) { le.preferredWidth = width; le.minWidth = width; }
+            if (height >= 0) { le.preferredHeight = height; le.minHeight = height; }
+            if (c.TryGetComponent<RectTransform>(out var rt)) rt.sizeDelta = new Vector2(width >= 0 ? width : rt.sizeDelta.x, height >= 0 ? height : rt.sizeDelta.y);
+            return c;
+        }
+
+        // 글자가 든 버튼
+        public static Button TextButton(string name, Transform parent, string label, int size, Color fill, Color textColor, Action onClick)
+        {
+            var b = Button(name, parent, fill, new Color32(0x1a, 0x12, 0x0c, 0xff), onClick);
+            var t = Label("Label", b.transform, label, size, textColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.rectTransform.Fill(2, 0, 2, 0);
+            return b;
+        }
+
+        // 가로 막대 (진행도, 인내심)
+        public static Image Bar(string name, Transform parent, Color back, Color fill, out Image fillImage)
+        {
+            var bg = Panel(name, parent, back);
+            var f = Panel("Fill", bg.transform, fill);
+            f.rectTransform.anchorMin = Vector2.zero;
+            f.rectTransform.anchorMax = new Vector2(0f, 1f);
+            f.rectTransform.offsetMin = Vector2.zero;
+            f.rectTransform.offsetMax = Vector2.zero;
+            fillImage = f;
+            return bg;
+        }
+
+        public static void SetBar(Image fill, float t)
+        {
+            fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(t), 1f);
+        }
+
+        public static void Clear(Transform t)
+        {
+            for (int i = t.childCount - 1; i >= 0; i--)
+            {
+                var c = t.GetChild(i).gameObject;
+                c.SetActive(false);
+                UnityEngine.Object.Destroy(c);
+            }
+        }
+
+        public static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
+
         public static bool PointerOverUI() =>
             EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
     }

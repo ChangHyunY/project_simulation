@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c7f724f83b61342acc7f7e8969bbcb, type: 3}
+  m_Name: Wall
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.FacilityDef
+  id: wall
+  displayName: "\ub098\ubb34 \ubcbd"
+  category: 0
+  description: "\uce78 \ud14c\ub450\ub9ac \u00b7 \ub04c\uc5b4\uc11c \uc5f0\uc18d"
+  edgeKind: 1
+  size: {x: 1, y: 1}
+  frontSide: 0
+  cost: 10
+  buildMinutes: 10
+  prefab: {fileID: 7171204904284448492, guid: d3be74d2fa8dab84a97276e1fcb21e34, type: 3}

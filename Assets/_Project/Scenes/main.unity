@@ -1639,6 +1639,12 @@ GameObject:
   - component: {fileID: 1991458812}
   - component: {fileID: 1991458813}
   - component: {fileID: 1991458814}
+  - component: {fileID: 1991458815}
+  - component: {fileID: 1991458816}
+  - component: {fileID: 1991458817}
+  - component: {fileID: 1991458818}
+  - component: {fileID: 1991458819}
+  - component: {fileID: 1991458820}
   m_Layer: 0
   m_Name: GameSystem
   m_TagString: Untagged
@@ -1726,6 +1732,7 @@ MonoBehaviour:
   cellSize: 1
   town: {fileID: 11400000, guid: 5f74630b190fa3c4ab87e2661751e35a, type: 2}
   floorIndex: 0
+  entrance: {x: 4, y: 0}
 --- !u!114 &1991458813
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1759,6 +1766,37 @@ MonoBehaviour:
   plannedMaterial: {fileID: 2100000, guid: d8936bfb3b524001800b83fa2d22e20a, type: 2}
   demolishMaterial: {fileID: 2100000, guid: aacd0cdb0f3a1c14b89ea5581d5cd2c7, type: 2}
   instantBuild: 0
+--- !u!114 &1991458815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1991458807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81b359c7954b4a88b61e5fbed479c612, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.ShopNavMesh
+  floor: {fileID: 1991458812}
+  facilities: {fileID: 1991458814}
+  margin: 3
+  wallThickness: 0.2
+--- !u!114 &1991458816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1991458807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d641de619bd4c3eb70f90645d2e852d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.NavDebugAgent
+  floor: {fileID: 1991458812}
+  build: {fileID: 1991458811}
+  cam: {fileID: 330585545}
 --- !u!1 &704112000
 GameObject:
   m_ObjectHideFlags: 0
@@ -1772,6 +1810,14 @@ GameObject:
   - component: {fileID: 704112003}
   - component: {fileID: 704112004}
   - component: {fileID: 704112005}
+  - component: {fileID: 704112006}
+  - component: {fileID: 704112007}
+  - component: {fileID: 704112008}
+  - component: {fileID: 704112009}
+  - component: {fileID: 704112010}
+  - component: {fileID: 704112011}
+  - component: {fileID: 704112012}
+  - component: {fileID: 704112013}
   m_Layer: 5
   m_Name: HUD
   m_TagString: Untagged
@@ -1850,6 +1896,184 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8c6aa7d2277f20c44b85b9dd61fd316e, type: 2}
   - {fileID: 11400000, guid: 517ddc309b355c843b1ddf710c2c466f, type: 2}
   - {fileID: 11400000, guid: 66093cacc35b4c74691ea310427aa3f9, type: 2}
+  - {fileID: 11400000, guid: 452f54af9622464c884506c9e139c540, type: 2}
+  - {fileID: 11400000, guid: 2aa3d44fb63a44019d7c45f5cdeab064, type: 2}
+  - {fileID: 11400000, guid: ab8d51147642442fad77d20985f77d4e, type: 2}
+  - {fileID: 11400000, guid: 0974e334483b41ef9990d3640f8acf84, type: 2}
+  - {fileID: 11400000, guid: 9ef9348c7fb445e4b5c3b98afc2a30f1, type: 2}
+--- !u!114 &1991458817
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1991458807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed8f432f42264656a59226f60c41d782, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Production.ProductionManager
+  facilities: {fileID: 1991458814}
+  startStorage: {fileID: 11400000, guid: 8c6aa7d2277f20c44b85b9dd61fd316e, type: 2}
+  startAnchor: {x: 1, y: 6}
+  startRot: 2
+  startItems:
+  - item: {fileID: 11400000, guid: f9ac5bcd17704290bf77b3bc8bac3838, type: 2}
+    count: 20
+  items:
+  - {fileID: 11400000, guid: f9ac5bcd17704290bf77b3bc8bac3838, type: 2}
+  - {fileID: 11400000, guid: 72730dff937644f796abb38c700024c7, type: 2}
+  - {fileID: 11400000, guid: c8ba34c354b0436a8ffa37d3aa015505, type: 2}
+--- !u!114 &1991458818
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1991458807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 900c551b5c0f49ff9a6687e0d6c1c4be, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Staff.StaffManager
+  floor: {fileID: 1991458812}
+  gatherItem: {fileID: 11400000, guid: f9ac5bcd17704290bf77b3bc8bac3838, type: 2}
+  basketSize: 6
+  gatherMinutes: 60
+  trailEnd: {x: -2, y: -2}
+--- !u!114 &1991458819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1991458807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be702fc5402e476c9c9170663c834655, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Customers.CustomerManager
+  floor: {fileID: 1991458812}
+  spawnGap: {x: 15, y: 35}
+  maxInShop: 4
+  streetWest: {x: -2, y: -2}
+  streetEast: {x: 13, y: -2}
+--- !u!114 &1991458820
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1991458807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 783c86d2d6e44b90a22d63d388f2d9d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Staff.Payroll
+  subsidy: 500
+  bankruptDays: 3
+--- !u!114 &704112006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b025bb1ed4e14c87b9f69965a3491d60, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.StorageStripView
+--- !u!114 &704112007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4609836d3d74f09b4a80336171befee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.TopStatsView
+--- !u!114 &704112008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19cc4affcd454a79942cba6f9ee73c42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.ToastView
+--- !u!114 &704112009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac004e0cefb64d7bb878bb06200d17f5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.StaffPanelView
+--- !u!114 &704112010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf0c4c467111486c96d6ac889b666864, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.DockView
+--- !u!114 &704112011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf418182e45743b185104f86c042e03f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.InfoPanelView
+--- !u!114 &704112012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5a24949f3e3405f90fc5cf992c0a6f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.SelectionController
+  cam: {fileID: 330585545}
+  build: {fileID: 1991458811}
+  floor: {fileID: 1991458812}
+  facilities: {fileID: 1991458814}
+  dock: {fileID: 704112010}
+  info: {fileID: 704112011}
+--- !u!114 &704112013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb0cbb9bd4f34384b895e5ca5fd9685c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.BankruptView
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

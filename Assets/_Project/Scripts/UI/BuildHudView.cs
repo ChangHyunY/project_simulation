@@ -51,7 +51,8 @@ namespace Yawha.UI
             var name = UiKit.Label("Name", rt, def.DisplayName, 17, UiKit.Ink, TextAnchor.UpperLeft, FontStyle.Bold);
             name.rectTransform.Fill(8, 6, 6, 60);
             var size = Footprint.RotatedSize(def.Size, 0);
-            var cost = UiKit.Label("Cost", rt, $"{def.Cost}G · {size.x}×{size.y}칸", 14, UiKit.InkSoft, TextAnchor.UpperLeft);
+            string sizeText = def.IsEdge ? "칸 테두리" : $"{size.x}×{size.y}칸";
+            var cost = UiKit.Label("Cost", rt, $"{def.Cost}G · {sizeText}", 14, UiKit.InkSoft, TextAnchor.UpperLeft);
             cost.rectTransform.Fill(8, 32, 6, 36);
             var desc = UiKit.Label("Desc", rt, def.Description, 13, UiKit.InkSoft, TextAnchor.UpperLeft);
             desc.rectTransform.Fill(8, 54, 6, 4);
@@ -107,6 +108,40 @@ namespace Yawha.UI
             hint.color = warn ? UiKit.Warn : UiKit.Parch;
         }
 
+        private string EdgeHint(string name, out bool warn)
+        {
+            var c = controller;
+            warn = false;
+            if (!c.HasTarget) return $"{name} · 칸 테두리를 가리키세요 · 우클릭 취소";
+            if (c.IsDragging)
+            {
+                warn = c.EdgeValidCount < c.EdgeLine.Count;
+                string extra = warn ? $" · 빨간 {c.EdgeLine.Count - c.EdgeValidCount}칸은 건너뜀 ({ResultText(c.Result, true)})" : "";
+                return $"{name} {c.EdgeValidCount}칸 · {c.EdgeValidCount * c.Selected.Cost}G · 버튼을 떼면 놓아요{extra}";
+            }
+            if (c.Result != PlaceResult.Ok)
+            {
+                warn = true;
+                return ResultText(c.Result, true);
+            }
+            return $"{name} · 칸 테두리를 누른 채 끌면 이어서 놓아요 · 우클릭 취소";
+        }
+
+        private string ResultText(PlaceResult r, bool edge)
+        {
+            var c = controller;
+            return r switch
+            {
+                PlaceResult.OutOfArea => edge ? "벽과 문은 양쪽 칸이 모두 건설 영역 안이어야 해요" : "건설 영역 밖이에요 · 금색 점선 안에만 지을 수 있어요",
+                PlaceResult.Overlap => edge ? "이미 벽이나 문이 있거나 가구 한가운데예요" : "다른 가구나 벽과 겹쳐요",
+                PlaceResult.FrontBlocked => "앞면(노란 화살표) 칸이 막혀 있어요 · 직원이 설 칸을 비워 두세요",
+                PlaceResult.BlocksFront => "다른 가구의 앞면을 막아요",
+                PlaceResult.NotEnoughGold => $"골드가 모자라요 · {c.Selected.Cost}G 필요",
+                PlaceResult.BlocksPath => "입구에서 가구 앞까지 가는 길을 막아요",
+                _ => r.ToString(),
+            };
+        }
+
         private string HintText(out bool warn)
         {
             warn = false;
@@ -121,19 +156,13 @@ namespace Yawha.UI
             if (c.Selected == null) return "건설할 가구를 고르세요 · B 또는 Esc로 닫기";
 
             string name = c.Selected.DisplayName;
+            if (c.IsEdgeMode) return EdgeHint(name, out warn);
             if (!c.HasTarget) return $"{name} · 가게 바닥을 가리키세요 · R 회전 · 우클릭 취소";
 
             warn = c.Result != PlaceResult.Ok;
-            return c.Result switch
-            {
-                PlaceResult.Ok => $"{name} · 클릭해서 놓기 · R 회전 · 우클릭 취소 · 노란 화살표가 앞면(직원이 서는 쪽)",
-                PlaceResult.OutOfArea => "건설 영역 밖이에요 · 금색 점선 안에만 지을 수 있어요",
-                PlaceResult.Overlap => "다른 가구와 겹쳐요",
-                PlaceResult.FrontBlocked => "앞면(노란 화살표) 칸이 막혀 있어요 · 직원이 설 칸을 비워 두세요",
-                PlaceResult.BlocksFront => "다른 가구의 앞면을 막아요",
-                PlaceResult.NotEnoughGold => $"골드가 모자라요 · {c.Selected.Cost}G 필요",
-                _ => c.Result.ToString(),
-            };
+            return c.Result == PlaceResult.Ok
+                ? $"{name} · 클릭해서 놓기 · R 회전 · 우클릭 취소 · 노란 화살표가 앞면(직원이 서는 쪽)"
+                : ResultText(c.Result, false);
         }
     }
 }

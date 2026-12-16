@@ -13,6 +13,9 @@ namespace Yawha.Building
         [SerializeField] private Material plannedMaterial;      // 건설 예정 반투명
         [SerializeField] private Material demolishMaterial;     // 철거 대상 표시
 
+        [Tooltip("켜면 직원이 건설 작업으로 짓는다. 끄면 0.1.0처럼 게임 시간 타이머로 완공.")]
+        [SerializeField] private bool staffBuild = true;
+
         [Header("디버그")]
         [Tooltip("켜면 놓자마자 완공된다.")]
         [SerializeField] private bool instantBuild;
@@ -24,6 +27,7 @@ namespace Yawha.Building
         public IReadOnlyCollection<PlacedFacility> All => facilities.Values;
         public ShopFloor Floor => floor;
         public Material DemolishMaterial => demolishMaterial;
+        public bool StaffBuild => staffBuild;
 
         public event Action<PlacedFacility> Planned;
         public event Action<PlacedFacility> Built;
@@ -42,7 +46,9 @@ namespace Yawha.Building
             foreach (var f in facilities.Values)
             {
                 if (f.IsBuilt || f.View == null) continue;
-                float t = f.TotalMinutes <= 0 ? 1f : (tm.TotalMinutes - f.StartMinute) / (float)f.TotalMinutes;
+                float t = staffBuild
+                    ? (f.Def.BuildMinutes <= 0f ? 1f : f.BuildProgress / f.Def.BuildMinutes)
+                    : f.TotalMinutes <= 0 ? 1f : (tm.TotalMinutes - f.StartMinute) / (float)f.TotalMinutes;
                 f.View.SetProgress(t);
             }
         }
@@ -50,13 +56,27 @@ namespace Yawha.Building
         public PlacedFacility Get(int id) => facilities.TryGetValue(id, out var f) ? f : null;
 
         public PlacedFacility At(Vector2Int cell) => Get(floor.OccupantAt(cell));
+        public PlacedFacility AtEdge(EdgeId e) => Get(floor.EdgeOccupantAt(e));
+
+        // 게임 시작 때 주는 가구: 돈을 받지 않고 바로 완공. 자리가 비어 있지 않으면 null.
+        public PlacedFacility PlaceFree(FacilityDef def, Vector2Int anchor, int rot)
+        {
+            var cells = new List<Vector2Int>();
+            var front = new List<Vector2Int>();
+            Footprint.GetCells(anchor, def.Size, rot, cells);
+            Footprint.GetFrontCells(anchor, def.Size, rot, Footprint.FrontSideAt(rot, def.FrontSide), front);
+            foreach (var c in cells)
+                if (!floor.IsBuildable(c) || floor.IsOccupied(c)) return null;
+            return Place(def, anchor, rot, cells, front, free: true);
+        }
 
         // 검사는 BuildController.Evaluate가 이미 했다고 보고, 돈만 다시 확인한다.
         public PlacedFacility Place(FacilityDef def, Vector2Int anchor, int rot,
-                                    IReadOnlyList<Vector2Int> cells, IReadOnlyList<Vector2Int> frontCells)
+                                    IReadOnlyList<Vector2Int> cells, IReadOnlyList<Vector2Int> frontCells,
+                                    bool free = false)
         {
             var wallet = Wallet.Instance;
-            if (wallet != null && !wallet.TrySpend(def.Cost)) return null;
+            if (!free && wallet != null && !wallet.TrySpend(def.Cost)) return null;
 
             var f = new PlacedFacility(nextId++, def, anchor, rot, cells, frontCells);
             facilities.Add(f.Id, f);
@@ -68,22 +88,58 @@ namespace Yawha.Building
             var pos = grid.CellToWorldCenter(anchor) + new Vector3(s.x - 1, 0f, s.y - 1) * (grid.CellSize / 2);
             FacilityView.Create(f, root, pos, Quaternion.Euler(0f, f.Rot * 90f, 0f), plannedMaterial);
             f.View.SetPlanned(true);
+            f.Free = free;
 
+            StartBuild(f, instant: free);
+            return f;
+        }
+
+        // 벽·문 하나. 검사는 BuildController가 했다고 본다.
+        public PlacedFacility PlaceEdge(FacilityDef def, EdgeId edge)
+        {
+            var wallet = Wallet.Instance;
+            if (wallet != null && !wallet.TrySpend(def.Cost)) return null;
+
+            var f = new PlacedFacility(nextId++, def, edge);
+            facilities.Add(f.Id, f);
+            floor.OccupyEdge(edge, f.Id, def.EdgeKind);
+
+            var grid = floor.Grid;
+            var view = FacilityView.Create(f, root, grid.EdgeToWorldCenter(edge), Quaternion.identity, plannedMaterial);
+            view.FitToEdge(edge.Axis, grid.CellSize);
+            view.SetPlanned(true);
+
+            StartBuild(f);
+            return f;
+        }
+
+        private void StartBuild(PlacedFacility f, bool instant = false)
+        {
             Planned?.Invoke(f);
 
             var tm = TimeManager.Instance;
-            if (instantBuild || tm == null || def.BuildMinutes <= 0f)
+            if (instant || instantBuild || tm == null || f.Def.BuildMinutes <= 0f)
             {
                 Complete(f);
+                return;
             }
-            else
-            {
-                f.StartMinute = tm.TotalMinutes;
-                f.TotalMinutes = Math.Max(1, (long)Math.Ceiling(def.BuildMinutes));
-                f.TimerId = tm.Schedule(def.BuildMinutes, () => Complete(f));
-            }
-            return f;
+            if (staffBuild) return;     // 직원이 건설 작업으로 AddBuildProgress를 부른다.
+            f.StartMinute = tm.TotalMinutes;
+            f.TotalMinutes = Math.Max(1, (long)Math.Ceiling(f.Def.BuildMinutes));
+            f.TimerId = tm.Schedule(f.Def.BuildMinutes, () => Complete(f));
         }
+
+        // 직원 건설: 게임 분만큼 진행하고, 다 지으면 true
+        public bool AddBuildProgress(PlacedFacility f, float minutes)
+        {
+            if (f == null || f.IsBuilt || !facilities.ContainsKey(f.Id)) return true;
+            f.BuildProgress += minutes;
+            if (f.BuildProgress < f.Def.BuildMinutes) return false;
+            Complete(f);
+            return true;
+        }
+
+        public bool Exists(PlacedFacility f) => f != null && facilities.ContainsKey(f.Id);
 
         // 짓는 중이든 완공 후든 칸을 비우고 비용을 모두 돌려준다 (환불 비율은 아직 미정 → 전액).
         public bool Demolish(int id)
@@ -94,10 +150,14 @@ namespace Yawha.Building
                 TimeManager.Instance.Cancel(f.TimerId);
 
             facilities.Remove(id);
-            floor.Release(f.Cells);
-            floor.ReleaseFront(f.FrontCells);
+            if (f.IsEdge) floor.ReleaseEdge(f.Edge);
+            else
+            {
+                floor.Release(f.Cells);
+                floor.ReleaseFront(f.FrontCells);
+            }
             if (f.View != null) Destroy(f.View.gameObject);
-            if (Wallet.Instance != null) Wallet.Instance.Add(f.Def.Cost);
+            if (Wallet.Instance != null && !f.Free) Wallet.Instance.Add(f.Def.Cost);
 
             Removed?.Invoke(f);
             return true;
