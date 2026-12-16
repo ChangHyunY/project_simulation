@@ -131,6 +131,7 @@ namespace Yawha.Building
                 var target = facilities != null ? facilities.At(hoverCell) : null;
                 if (target == null && facilities != null && grid.TryNearestEdge(world, out var de))
                     target = facilities.AtEdge(de);
+                if (target != null && target.Fixed) target = null;     // 외벽은 철거 불가
                 SetDemolishTarget(target);
                 return;
             }

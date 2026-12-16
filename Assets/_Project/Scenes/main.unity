@@ -1645,6 +1645,7 @@ GameObject:
   - component: {fileID: 1991458818}
   - component: {fileID: 1991458819}
   - component: {fileID: 1991458820}
+  - component: {fileID: 1991458821}
   m_Layer: 0
   m_Name: GameSystem
   m_TagString: Untagged
@@ -1984,6 +1985,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Yawha.Staff.Payroll
   subsidy: 500
   bankruptDays: 3
+--- !u!114 &1991458821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1991458807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a99abe2896c84ff3b63d1ad916e38fd7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.ShopShell
+  floor: {fileID: 1991458812}
+  facilities: {fileID: 1991458814}
+  wallDef: {fileID: 11400000, guid: 452f54af9622464c884506c9e139c540, type: 2}
+  doorDef: {fileID: 11400000, guid: 2aa3d44fb63a44019d7c45f5cdeab064, type: 2}
+  showWalls: 1
 --- !u!114 &704112006
 MonoBehaviour:
   m_ObjectHideFlags: 0

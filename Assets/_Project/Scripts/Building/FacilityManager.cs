@@ -113,6 +113,23 @@ namespace Yawha.Building
             return f;
         }
 
+        // 외벽: 무료, 바로 완공, 철거 불가. ShopShell이 부른다.
+        public PlacedFacility PlaceEdgeFixed(FacilityDef def, EdgeId edge)
+        {
+            if (floor.IsEdgeOccupied(edge)) return null;
+            var f = new PlacedFacility(nextId++, def, edge) { Free = true, Fixed = true };
+            facilities.Add(f.Id, f);
+            floor.OccupyEdge(edge, f.Id, def.EdgeKind);
+
+            var grid = floor.Grid;
+            var view = FacilityView.Create(f, root, grid.EdgeToWorldCenter(edge), Quaternion.identity, plannedMaterial);
+            view.FitToEdge(edge.Axis, grid.CellSize);
+            view.SetPlanned(true);
+
+            StartBuild(f, instant: true);
+            return f;
+        }
+
         private void StartBuild(PlacedFacility f, bool instant = false)
         {
             Planned?.Invoke(f);
@@ -142,9 +159,23 @@ namespace Yawha.Building
         public bool Exists(PlacedFacility f) => f != null && facilities.ContainsKey(f.Id);
 
         // 짓는 중이든 완공 후든 칸을 비우고 비용을 모두 돌려준다 (환불 비율은 아직 미정 → 전액).
+        // 외벽(Fixed)은 철거할 수 없다.
         public bool Demolish(int id)
         {
-            if (!facilities.TryGetValue(id, out var f)) return false;
+            if (!facilities.TryGetValue(id, out var f) || f.Fixed) return false;
+            return Remove(f);
+        }
+
+        // 외벽 걷기 (건설 영역이 넓어질 때). ShopShell만 쓴다.
+        public bool RemoveFixed(int id)
+        {
+            if (!facilities.TryGetValue(id, out var f) || !f.Fixed) return false;
+            return Remove(f);
+        }
+
+        private bool Remove(PlacedFacility f)
+        {
+            int id = f.Id;
 
             if (!f.IsBuilt && f.TimerId != 0 && TimeManager.Instance != null)
                 TimeManager.Instance.Cancel(f.TimerId);
