@@ -32,6 +32,25 @@ namespace Yawha.Core
             return true;
         }
 
+        // 일급처럼 잔고가 모자라도 빠지는 지출 (마이너스 가능)
+        public void Charge(int amount)
+        {
+            if (amount < 0)
+            {
+                Debug.LogError($"지출 금액 {amount}는 음수일 수 없습니다.", this);
+                return;
+            }
+            Gold -= amount;
+            GoldChanged?.Invoke(Gold);
+        }
+
+        // 파산 후 처음부터
+        public void ResetGold()
+        {
+            Gold = startGold;
+            GoldChanged?.Invoke(Gold);
+        }
+
         public void Add(int amount)
         {
             if (amount < 0)

@@ -51,6 +51,8 @@ namespace Yawha.Building
         internal int TimerId { get; set; }
         internal long StartMinute { get; set; }
         internal long TotalMinutes { get; set; }
+        public float BuildProgress { get; internal set; }    // 직원 건설: 지은 게임 분
+        public bool Free { get; internal set; }              // 시작 때 받은 가구 (철거해도 환불 없음)
 
         public FacilityView View { get; internal set; }
     }

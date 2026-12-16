@@ -11,6 +11,16 @@ namespace Yawha.Building
         Decor,      // 장식
     }
 
+    // 가구가 게임에서 하는 일. 직원 작업과 손님이 이 값을 보고 가구를 찾는다.
+    public enum FacilityRole
+    {
+        None,       // 장식, 침대 (욕구 단계 전)
+        Storage,    // 약초 보관함: 공용 창고 칸
+        Workbench,  // 약초 가공대, 물약 제조대, 조리대: 주문을 받아 만든다
+        Display,    // 포션 거치대: 물약 진열
+        Counter,    // 가판대: 앞면에 손님, 뒷면에 직원
+    }
+
     [CreateAssetMenu(menuName = "Yawha/Building/Facility Def", fileName = "FacilityDef")]
     public class FacilityDef : ScriptableObject
     {
@@ -30,6 +40,17 @@ namespace Yawha.Building
         [SerializeField] private int cost;
         [SerializeField] private float buildMinutes;
 
+        [Header("역할 (생산·판매)")]
+        [SerializeField] private FacilityRole role = FacilityRole.None;
+        [Tooltip("Workbench: 이 가구에서 하는 작업 종류")]
+        [SerializeField] private Yawha.Staff.JobType workType = Yawha.Staff.JobType.Brew;
+        [Tooltip("Workbench: 만들 수 있는 품목 (주문 창 순서)")]
+        [SerializeField] private System.Collections.Generic.List<Yawha.Production.RecipeDef> recipes = new();
+        [Tooltip("Storage·Display: 담을 수 있는 개수")]
+        [SerializeField] private int capacity = 30;
+        [Tooltip("Workbench: 완성품 칸 최대 개수")]
+        [SerializeField] private int outputLimit = 5;
+
         [Header("에셋")]
         [SerializeField] private GameObject prefab;
 
@@ -44,12 +65,19 @@ namespace Yawha.Building
         public int Cost => cost;
         public float BuildMinutes => buildMinutes;
         public GameObject Prefab => prefab;
+        public FacilityRole Role => role;
+        public Yawha.Staff.JobType WorkType => workType;
+        public System.Collections.Generic.IReadOnlyList<Yawha.Production.RecipeDef> Recipes => recipes;
+        public int Capacity => capacity;
+        public int OutputLimit => outputLimit;
 
         private void OnValidate()
         {
             size = Vector2Int.Max(size, Vector2Int.one);
             cost = Mathf.Max(0, cost);
             buildMinutes = Mathf.Max(0f, buildMinutes);
+            capacity = Mathf.Max(1, capacity);
+            outputLimit = Mathf.Max(1, outputLimit);
 
             if (string.IsNullOrWhiteSpace(id))
                 Debug.LogWarning($"{name}: id가 비어 있어요", this);
