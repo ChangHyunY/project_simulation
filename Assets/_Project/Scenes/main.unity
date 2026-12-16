@@ -1639,6 +1639,8 @@ GameObject:
   - component: {fileID: 1991458812}
   - component: {fileID: 1991458813}
   - component: {fileID: 1991458814}
+  - component: {fileID: 1991458815}
+  - component: {fileID: 1991458816}
   m_Layer: 0
   m_Name: GameSystem
   m_TagString: Untagged
@@ -1726,6 +1728,7 @@ MonoBehaviour:
   cellSize: 1
   town: {fileID: 11400000, guid: 5f74630b190fa3c4ab87e2661751e35a, type: 2}
   floorIndex: 0
+  entrance: {x: 4, y: 0}
 --- !u!114 &1991458813
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1759,6 +1762,37 @@ MonoBehaviour:
   plannedMaterial: {fileID: 2100000, guid: d8936bfb3b524001800b83fa2d22e20a, type: 2}
   demolishMaterial: {fileID: 2100000, guid: aacd0cdb0f3a1c14b89ea5581d5cd2c7, type: 2}
   instantBuild: 0
+--- !u!114 &1991458815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1991458807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81b359c7954b4a88b61e5fbed479c612, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.ShopNavMesh
+  floor: {fileID: 1991458812}
+  facilities: {fileID: 1991458814}
+  margin: 3
+  wallThickness: 0.2
+--- !u!114 &1991458816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1991458807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d641de619bd4c3eb70f90645d2e852d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.NavDebugAgent
+  floor: {fileID: 1991458812}
+  build: {fileID: 1991458811}
+  cam: {fileID: 330585545}
 --- !u!1 &704112000
 GameObject:
   m_ObjectHideFlags: 0

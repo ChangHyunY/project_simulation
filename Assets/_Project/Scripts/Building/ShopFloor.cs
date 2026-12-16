@@ -13,6 +13,8 @@ namespace Yawha.Building
 
         [SerializeField] private TownDef town;
         [SerializeField] private int floorIndex = 0;
+        [Tooltip("손님과 직원이 들어오는 칸 (건설 영역 밖, 길 쪽). 길 막힘 검사의 시작점.")]
+        [SerializeField] private Vector2Int entrance = new(4, 0);
 
         private int[] occupant;     // 칸마다 놓인 것의 번호, 0 = 비어있음.
         private int[] frontReserved;    // 칸마다 이 칸을 앞면으로 쓰는 가구 수
@@ -29,6 +31,9 @@ namespace Yawha.Building
                 return grid;
             }
         }
+
+        public Vector2Int Entrance => entrance;
+        public Vector3 EntranceWorld => Grid.CellToWorldCenter(entrance);
 
         private void OnValidate() => grid = null;
 

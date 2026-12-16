@@ -22,6 +22,7 @@ namespace Yawha.Building
         private readonly List<PlaceResult> edgeResults = new();
         private bool dragging;
         private EdgeId dragStart;
+        private readonly List<EdgeId> okEdges = new();
 
         public IReadOnlyList<Vector2Int> Cells => cells;
         public IReadOnlyList<Vector2Int> FrontCells => frontCells;
@@ -167,9 +168,20 @@ namespace Yawha.Building
 
             int gold = Wallet.Instance != null ? Wallet.Instance.Gold : int.MaxValue;
             int spend = 0;
+            okEdges.Clear();
             foreach (var e in edgeLine)
             {
                 var r = EvaluateEdge(e);
+                if (r == PlaceResult.Ok && Selected.EdgeKind == EdgeKind.Wall)
+                {
+                    // 앞에서 통과한 벽까지 함께 놓았다고 치고 길을 본다.
+                    okEdges.Add(e);
+                    if (!AllFrontsReachable(null, okEdges, null))
+                    {
+                        okEdges.RemoveAt(okEdges.Count - 1);
+                        r = PlaceResult.BlocksPath;
+                    }
+                }
                 if (r == PlaceResult.Ok)
                 {
                     if (spend + Selected.Cost > gold) r = PlaceResult.NotEnoughGold;
@@ -222,6 +234,25 @@ namespace Yawha.Building
             if (Selected.EdgeKind == EdgeKind.Wall && (FrontOf(occA, b) || FrontOf(occB, a)))
                 return PlaceResult.BlocksFront;
             return PlaceResult.Ok;
+        }
+
+        // 입구에서 놓인 가구(와 새 가구) 모두의 앞면 칸 중 하나 이상에 닿을 수 있는지
+        private bool AllFrontsReachable(IReadOnlyList<Vector2Int> extraCells, IReadOnlyList<EdgeId> extraEdges,
+                                        IReadOnlyList<Vector2Int> newFront)
+        {
+            GridPath.Flood(floor, floor.Entrance, extraCells, extraEdges, out var reached);
+            if (newFront != null && !AnyReached(newFront, reached)) return false;
+            if (facilities == null) return true;
+            foreach (var f in facilities.All)
+                if (!f.IsEdge && f.FrontCells.Count > 0 && !AnyReached(f.FrontCells, reached)) return false;
+            return true;
+        }
+
+        private bool AnyReached(IReadOnlyList<Vector2Int> list, bool[] reached)
+        {
+            foreach (var c in list)
+                if (GridPath.IsReached(floor, reached, c)) return true;
+            return false;
         }
 
         // id번 가구의 앞면 칸에 cell이 있는지
@@ -348,6 +379,9 @@ namespace Yawha.Building
             foreach (var c in cells)
                 if (floor.IsFrontReserved(c))
                     return PlaceResult.BlocksFront;
+
+            if (!AllFrontsReachable(cells, null, frontCells))
+                return PlaceResult.BlocksPath;
 
             if (Wallet.Instance != null && !Wallet.Instance.CanAfford(Selected.Cost))
                 return PlaceResult.NotEnoughGold;

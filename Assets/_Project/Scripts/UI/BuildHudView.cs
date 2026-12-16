@@ -137,6 +137,7 @@ namespace Yawha.UI
                 PlaceResult.FrontBlocked => "앞면(노란 화살표) 칸이 막혀 있어요 · 직원이 설 칸을 비워 두세요",
                 PlaceResult.BlocksFront => "다른 가구의 앞면을 막아요",
                 PlaceResult.NotEnoughGold => $"골드가 모자라요 · {c.Selected.Cost}G 필요",
+                PlaceResult.BlocksPath => "입구에서 가구 앞까지 가는 길을 막아요",
                 _ => r.ToString(),
             };
         }
