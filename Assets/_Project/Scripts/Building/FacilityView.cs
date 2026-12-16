@@ -104,6 +104,9 @@ namespace Yawha.Building
             return bounds;
         }
 
+        // 모델만 숨기거나 보인다 (가게 외벽을 마을 모델이 대신 그릴 때).
+        public void SetVisible(bool on) => model.gameObject.SetActive(on);
+
         public void SetPlanned(bool on)
         {
             planned = on;
