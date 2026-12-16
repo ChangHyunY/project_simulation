@@ -13,7 +13,7 @@ errors = []
 for f in sorted(tracked):
     if f.endswith(".meta"):
         base = f[:-5]
-        if base not in tracked and not (root / base).is_dir():
+        if base not in tracked and not (root / base).is_dir() and "folderAsset: yes" not in (root / f).read_text(encoding="utf-8", errors="ignore"):  # 빈 폴더는 클론에 없다
             errors.append(f"에셋 없는 .meta: {f}")
     elif f.startswith("Assets/") and f + ".meta" not in tracked:
         errors.append(f".meta 없는 에셋: {f}")
