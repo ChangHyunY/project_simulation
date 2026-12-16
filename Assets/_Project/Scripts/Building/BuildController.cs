@@ -165,6 +165,9 @@ namespace Yawha.Building
                 if (floor.IsFrontReserved(c))
                     return PlaceResult.BlocksFront;
 
+            if (Wallet.Instance != null && !Wallet.Instance.CanAfford(Selected.Cost))
+                return PlaceResult.NotEnoughGold;
+
             return PlaceResult.Ok;
         }
     }
