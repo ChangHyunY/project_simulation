@@ -19,6 +19,10 @@ namespace Yawha.Building
         Workbench,  // 약초 가공대, 물약 제조대, 조리대: 주문을 받아 만든다
         Display,    // 포션 거치대: 물약 진열
         Counter,    // 가판대: 앞면에 손님, 뒷면에 직원
+        Bed,        // 침대: 수면 (1명)
+        Table,      // 식탁: 식사 100% 회복 (자리 수 = capacity)
+        Chair,      // 의자: 자유 시간 휴식 (1명)
+        Fun,        // 오락 탁자: 자유 시간 1순위 (자리 수 = capacity)
     }
 
     [CreateAssetMenu(menuName = "Yawha/Building/Facility Def", fileName = "FacilityDef")]
@@ -46,7 +50,7 @@ namespace Yawha.Building
         [SerializeField] private Yawha.Staff.JobType workType = Yawha.Staff.JobType.Brew;
         [Tooltip("Workbench: 만들 수 있는 품목 (주문 창 순서)")]
         [SerializeField] private System.Collections.Generic.List<Yawha.Production.RecipeDef> recipes = new();
-        [Tooltip("Storage·Display: 담을 수 있는 개수")]
+        [Tooltip("Storage·Display: 담을 수 있는 개수 / Bed·Table·Chair·Fun: 자리 수")]
         [SerializeField] private int capacity = 30;
         [Tooltip("Workbench: 완성품 칸 최대 개수")]
         [SerializeField] private int outputLimit = 5;

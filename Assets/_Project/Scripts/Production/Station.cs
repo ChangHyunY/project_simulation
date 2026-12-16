@@ -50,6 +50,10 @@ namespace Yawha.Production
         public object Claimant { get; set; }
         public bool IsClaimed => Claimant != null;
 
+        // 침대·식탁·의자·오락 탁자를 쓰는 직원들
+        public readonly List<object> Users = new();
+        public int SeatsFree => Mathf.Max(0, Def.Capacity - Users.Count);
+
         // 지금 만드는 중인 레시피와 진행도 (0~1)
         public RecipeDef Crafting { get; set; }
         public float Progress { get; set; }

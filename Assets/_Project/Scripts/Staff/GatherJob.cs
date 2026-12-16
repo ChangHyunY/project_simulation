@@ -49,6 +49,13 @@ namespace Yawha.Staff
             yield return w.MoveTo(dst.StaffPoint);
             if (!w.MoveOk) yield break;
             w.Put(dst.Stock.Add(w.CarryItem, w.CarryCount));
+
+            // 베리 덤불에서는 베리를 꼭 얻는다 (직원 음식 재료)
+            if (sm.BerryItem != null && sm.BerryCount > 0)
+            {
+                int left = sm.BerryCount - dst.Stock.Add(sm.BerryItem, sm.BerryCount);
+                if (left > 0) pm.StoreAnywhere(sm.BerryItem, left);
+            }
         }
     }
 }

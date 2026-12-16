@@ -13,6 +13,7 @@ namespace Yawha.UI
         [SerializeField] private FacilityManager facilities;
         [SerializeField] private List<FacilityDef> items = new();
 
+        private const int Columns = 8;
         private RectTransform panel;
         private RectTransform hintBox;
         private Text hint;
@@ -28,14 +29,26 @@ namespace Yawha.UI
 
             panel = UiKit.Panel("BuildPanel", root, UiKit.WoodLight, UiKit.Edge).rectTransform
                 .Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 84), Vector2.zero);
-            UiKit.Row(panel.gameObject, 6, 8);
+            // 카드가 많아지면 여러 줄로 (한 줄 최대 Columns개)
+            var grid = panel.gameObject.AddComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(150, 96);
+            grid.spacing = new Vector2(6, 6);
+            grid.padding = new RectOffset(8, 8, 8, 8);
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.childAlignment = TextAnchor.UpperLeft;
+            var fit = panel.gameObject.AddComponent<ContentSizeFitter>();
+            fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             foreach (var def in items)
                 if (def != null) AddCard(def);
             AddDemolishCard();
+            int count = cards.Count + 1;
+            grid.constraintCount = Mathf.Min(Columns, count);
+            int rows = (count + Columns - 1) / Columns;
 
             hintBox = UiKit.Panel("BuildHint", root, UiKit.WoodLight, UiKit.Edge).rectTransform
-                .Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 210), new Vector2(760, 40));
+                .Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 84 + 16 + rows * 102 + 10), new Vector2(760, 40));
             hint = UiKit.Label("Text", hintBox, "", 17, UiKit.Parch, TextAnchor.MiddleCenter);
             hint.rectTransform.Fill(12, 0, 12, 0);
 

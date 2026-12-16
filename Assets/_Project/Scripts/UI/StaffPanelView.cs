@@ -85,7 +85,7 @@ namespace Yawha.UI
                 if (w != null && t != null) t.text = StatusLine(w);
         }
 
-        private static string StatusLine(Worker w) => $"지금: {w.Status} · 일급 {w.Member.Wage}G";
+        private static string StatusLine(Worker w) => $"지금: {w.Status} · 일급 {w.Member.DailyWage}G";
 
         private void Rebuild()
         {
@@ -104,9 +104,8 @@ namespace Yawha.UI
                     footer.text = "먼저 실내·실외 중 높은 장소의 일, 그 안에서 높은 숫자의 작업, 같으면 왼쪽 작업부터 해요. x는 하지 않음 (실외 x = 실내 일만). 칸을 누르면 올라가고 우클릭하면 내려가요.\n조리·연구·정리는 해당 시스템이 생기면 일감이 생겨요.";
                     break;
                 case Tab.Schedule:
-                    UiKit.Label("Soon", body, "일정(일과·식사·자유·수면)은 직원 욕구 단계에서 열려요. 지금은 모든 직원이 하루 종일 일과 시간이에요.", 18, UiKit.Parch, TextAnchor.MiddleCenter)
-                        .rectTransform.Fill();
-                    footer.text = "일정은 직원마다 24칸이에요. 일과 시간에만 우선순위 작업을 하고, 식사·자유·수면 시간에는 욕구를 채워요.";
+                    BuildSchedule();
+                    footer.text = "일정은 직원마다 24칸이에요. 일과 시간에만 우선순위 작업을 하고, 식사·자유·수면 시간에는 욕구를 채워요. 칸을 누르면 일과 → 식사 → 자유 → 수면 순으로, 우클릭은 반대로 바뀌어요. 일급은 일과 시간에 비례해요(기본 10시간).";
                     break;
                 default:
                     BuildHire();
@@ -224,6 +223,89 @@ namespace Yawha.UI
             label = UiKit.Label("T", img.transform, text, 17, UiKit.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
             label.rectTransform.Fill();
             return img.gameObject.AddComponent<ClickRelay>();
+        }
+
+        // ---- 일정 ----
+
+        public static readonly Color[] BlockColors =
+        {
+            new Color32(0xa0, 0x7c, 0x50, 0xff), new Color32(0xe0, 0xb0, 0x4a, 0xff),
+            new Color32(0x5f, 0xbf, 0x6a, 0xff), new Color32(0x4a, 0x5a, 0x9a, 0xff),
+        };
+        private static readonly Color[] blockText =
+        {
+            Color.white, new Color32(0x2a, 0x1d, 0x14, 0xff), new Color32(0x16, 0x30, 0x1a, 0xff), Color.white,
+        };
+
+        private static readonly string[] rules =
+        {
+            "<b><color=#e0b04a>수면</color></b>  침대가 있으면 침대에서 자요. 없으면 그 자리에서 바로 잠들고, 대신 2시간 더 자요.",
+            "<b><color=#e0b04a>식사</color></b>  창고에 음식이 있어야 먹을 수 있어요. 식탁이 없으면 음식을 든 자리에서 먹고, 기본값의 80%만 회복해요.",
+            "<b><color=#e0b04a>자유</color></b>  오락 가구가 1순위예요. 없으면 의자나 침대에서 쉬거나 돌아다녀요. 이 시간 동안 스트레스가 줄어요.",
+            "<b><color=#e0b04a>한계</color></b>  배고픔이나 피곤이 최대여도 1시간은 더 버텨요. 그 뒤 피곤하면 그 자리에서 잠들고, 배고프면 식사하러 가요. 스트레스가 최대면 불만을 표시하고, 하루 안에 풀지 않으면 떠나요.",
+        };
+
+        private void BuildSchedule()
+        {
+            var sm = StaffManager.Instance;
+            int now = Core.TimeManager.Instance != null ? Core.TimeManager.Instance.Hour : -1;
+            const float nameW = 170, cellW = 34, rowH = 40;
+
+            var head = UiKit.Rect("Head", body).Place(new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(nameW + cellW * 24, 26));
+            UiKit.Label("직원", head, "<b>직원</b>", 14, UiKit.Light, TextAnchor.MiddleLeft).rectTransform
+                .Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(nameW, 26));
+            for (int h = 0; h < 24; h++)
+            {
+                var pos = new Vector2(nameW + cellW * h, 0);
+                if (h == now)
+                    UiKit.Panel("Now", head, UiKit.Gold).rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), pos, new Vector2(cellW, 24));
+                var t = UiKit.Label("H" + h, head, h.ToString(), 13, h == now ? UiKit.Ink : UiKit.Light, TextAnchor.MiddleCenter, FontStyle.Bold);
+                t.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), pos, new Vector2(cellW, 24));
+            }
+
+            float y = -30;
+            if (sm != null)
+                foreach (var w in sm.Workers)
+                {
+                    var m = w.Member;
+                    var row = UiKit.Panel("Row_" + m.Name, body, UiKit.WoodLight).rectTransform
+                        .Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, y), new Vector2(nameW + cellW * 24, rowH));
+                    y -= rowH + 4;
+                    var nm = UiKit.Label("Name", row, $"<b>{m.Name}</b>  <size=11><color=#cdb78f>일과 {m.WorkHours}시간 · {m.DailyWage}G</color></size>", 15, UiKit.Light);
+                    nm.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(nameW - 6, rowH));
+                    for (int h = 0; h < 24; h++)
+                    {
+                        int hour = h;
+                        var b = m.BlockAt(h);
+                        var cell = UiKit.Panel("C" + h, row, BlockColors[(int)b], UiKit.Ink, 1f);
+                        cell.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(nameW + cellW * h + 1, 0), new Vector2(cellW - 2, rowH - 8));
+                        var lb = UiKit.Label("T", cell.transform, Jobs.BlockName(b).Substring(0, 1), 12, blockText[(int)b], TextAnchor.MiddleCenter, FontStyle.Bold);
+                        lb.rectTransform.Fill();
+                        cell.gameObject.AddComponent<ClickRelay>().OnClick = fwd =>
+                        {
+                            m.CycleBlock(hour, fwd);
+                            var nb = m.BlockAt(hour);
+                            cell.color = BlockColors[(int)nb];
+                            lb.text = Jobs.BlockName(nb).Substring(0, 1);
+                            lb.color = blockText[(int)nb];
+                            nm.text = $"<b>{m.Name}</b>  <size=11><color=#cdb78f>일과 {m.WorkHours}시간 · {m.DailyWage}G</color></size>";
+                        };
+                    }
+                }
+            if (sm == null || sm.Workers.Count == 0)
+            {
+                UiKit.Label("None", body, "아직 직원이 없어요.", 18, UiKit.Parch).rectTransform
+                    .Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(6, y), new Vector2(600, 40));
+                y -= 44;
+            }
+
+            var legend = new System.Text.StringBuilder();
+            for (int i = 0; i < 4; i++)
+                legend.Append($"<color=#{UiKit.Hex(BlockColors[i])}>■</color> {Jobs.BlockName((Block)i)}   ");
+            legend.Append('\n');
+            foreach (var r in rules) legend.Append(r).Append('\n');
+            var lt = UiKit.Label("Rules", body, legend.ToString(), 14, UiKit.Parch, TextAnchor.UpperLeft);
+            lt.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(6, y - 8), new Vector2(1030, 200));
         }
 
         // ---- 고용 ----

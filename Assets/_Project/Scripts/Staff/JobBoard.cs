@@ -26,6 +26,38 @@ namespace Yawha.Staff
         public static void MarkUnreachable(int id) => unreachable[id] = Time.time + 5f;
         private static bool IsUnreachable(int id) => unreachable.TryGetValue(id, out var t) && Time.time < t;
 
+        // 일정과 욕구로 지금 할 일을 고른다. 일과 시간이면 작업, 아니면 식사·자유·수면.
+        public static Job Choose(Worker w, out string idleStatus)
+        {
+            idleStatus = "할 일이 없어요";
+            var m = w.Member;
+            var pm = ProductionManager.Instance;
+            var tm = Core.TimeManager.Instance;
+            if (tm == null) return null;
+
+            if (m.FatigueLimit) return new SleepJob(forced: true);
+            if (m.HungerLimit)
+            {
+                var eat = EatJob.TryCreate(pm);
+                if (eat != null) return eat;
+            }
+
+            switch (m.BlockAt(tm.Hour))
+            {
+                case Block.Meal:
+                    if (m.Hunger < 15f) { idleStatus = "식사 시간 · 배고프지 않아요"; return null; }
+                    var eat = EatJob.TryCreate(pm);
+                    if (eat == null) idleStatus = "식사 시간 · 창고에 음식이 없어요";
+                    return eat;
+                case Block.Free:
+                    return new RelaxJob();
+                case Block.Sleep:
+                    return new SleepJob(forced: false);
+                default:
+                    return Find(w);
+            }
+        }
+
         public static Job Find(Worker w)
         {
             var pm = ProductionManager.Instance;

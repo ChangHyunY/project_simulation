@@ -1901,6 +1901,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ab8d51147642442fad77d20985f77d4e, type: 2}
   - {fileID: 11400000, guid: 0974e334483b41ef9990d3640f8acf84, type: 2}
   - {fileID: 11400000, guid: 9ef9348c7fb445e4b5c3b98afc2a30f1, type: 2}
+  - {fileID: 11400000, guid: 4f2b1b63eda74520bf43631318d379ee, type: 2}
+  - {fileID: 11400000, guid: 8a6b1d51aba04af199a64bc3a7e121d5, type: 2}
+  - {fileID: 11400000, guid: d1246807c46e476fbd8d2db0d97ce772, type: 2}
+  - {fileID: 11400000, guid: 2ea5e5d18be04bba9e02ab561efdb85e, type: 2}
 --- !u!114 &1991458817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1919,11 +1923,17 @@ MonoBehaviour:
   startRot: 2
   startItems:
   - item: {fileID: 11400000, guid: f9ac5bcd17704290bf77b3bc8bac3838, type: 2}
-    count: 20
+    count: 16
+  - item: {fileID: 11400000, guid: f484983fad0d4a6a9fd35a3027ef01e6, type: 2}
+    count: 6
+  - item: {fileID: 11400000, guid: 3da2f8b887e045af8f5577802983639b, type: 2}
+    count: 6
   items:
   - {fileID: 11400000, guid: f9ac5bcd17704290bf77b3bc8bac3838, type: 2}
   - {fileID: 11400000, guid: 72730dff937644f796abb38c700024c7, type: 2}
   - {fileID: 11400000, guid: c8ba34c354b0436a8ffa37d3aa015505, type: 2}
+  - {fileID: 11400000, guid: f484983fad0d4a6a9fd35a3027ef01e6, type: 2}
+  - {fileID: 11400000, guid: 3da2f8b887e045af8f5577802983639b, type: 2}
 --- !u!114 &1991458818
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1939,6 +1949,8 @@ MonoBehaviour:
   floor: {fileID: 1991458812}
   gatherItem: {fileID: 11400000, guid: f9ac5bcd17704290bf77b3bc8bac3838, type: 2}
   basketSize: 6
+  berryItem: {fileID: 11400000, guid: f484983fad0d4a6a9fd35a3027ef01e6, type: 2}
+  berryCount: 3
   gatherMinutes: 60
   trailEnd: {x: -2, y: -2}
 --- !u!114 &1991458819

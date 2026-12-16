@@ -18,6 +18,7 @@ namespace Yawha.Staff
         private NavMeshAgent agent;
         private Renderer[] renderers;
         private Collider body;
+        private Transform visual;
         private readonly Stack<IEnumerator> steps = new();
         private NavMeshPath path;   // 생성자에서 만들면 안 됨 (Unity 예외) → 처음 쓸 때 만든다
         private float idleTimer;
@@ -36,30 +37,40 @@ namespace Yawha.Staff
 
         public static Worker Spawn(StaffMember member, Vector3 at, Transform parent)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            go.name = $"Staff_{member.Name}";
+            // 루트: 에이전트와 클릭용 콜라이더. 자식 Body: 보이는 캡슐(잘 때 눕힌다)
+            var go = new GameObject($"Staff_{member.Name}");
             go.transform.SetParent(parent, false);
-            go.transform.localScale = new Vector3(0.5f, 0.8f, 0.5f);
             go.transform.position = at;
-            go.GetComponent<Renderer>().material.color = member.Color;
-            go.layer = 0;
+            var col = go.AddComponent<CapsuleCollider>();
+            col.radius = 0.25f;
+            col.height = 1.6f;
+            col.center = new Vector3(0f, 0.8f, 0f);
+
+            var bodyGo = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            bodyGo.name = "Body";
+            Destroy(bodyGo.GetComponent<Collider>());
+            bodyGo.transform.SetParent(go.transform, false);
+            bodyGo.transform.localScale = new Vector3(0.5f, 0.8f, 0.5f);
+            bodyGo.transform.localPosition = new Vector3(0f, 0.8f, 0f);
+            bodyGo.GetComponent<Renderer>().material.color = member.Color;
 
             var hat = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             hat.name = "Hat";
             Destroy(hat.GetComponent<Collider>());
-            hat.transform.SetParent(go.transform, false);
+            hat.transform.SetParent(bodyGo.transform, false);
             hat.transform.localPosition = new Vector3(0f, 1.05f, 0f);
             hat.transform.localScale = new Vector3(1.1f, 0.12f, 1.1f);
             hat.GetComponent<Renderer>().material.color = UnityEngine.Color.Lerp(member.Color, UnityEngine.Color.black, 0.45f);
 
             var w = go.AddComponent<Worker>();
             w.Member = member;
-            w.body = go.GetComponent<Collider>();
+            w.body = col;
+            w.visual = bodyGo.transform;
             w.renderers = go.GetComponentsInChildren<Renderer>();
             w.agent = go.AddComponent<NavMeshAgent>();
             w.agent.radius = 0.25f;
             w.agent.height = 1.6f;
-            w.agent.baseOffset = 0.8f;
+            w.agent.baseOffset = 0f;
             w.agent.speed = BaseSpeed;
             w.agent.angularSpeed = 720f;
             w.agent.acceleration = 16f;
@@ -87,15 +98,18 @@ namespace Yawha.Staff
 
             if (agent.enabled && !agent.isOnNavMesh) Warp(transform.position);
 
+            Member.TickNeeds(Current != null ? Current.Mode : NeedMode.Idle, tm.DeltaMinutes);
+            if (CheckLimits()) return;   // 스트레스로 퇴사
+
             if (Current == null)
             {
                 idleTimer -= Time.deltaTime;
                 if (idleTimer > 0f) return;
                 idleTimer = 0.5f;
-                var job = JobBoard.Find(this);
+                var job = JobBoard.Choose(this, out var idleStatus);
                 if (job == null)
                 {
-                    Status = "할 일이 없어요";
+                    Status = idleStatus;
                     return;
                 }
                 Current = job;
@@ -104,6 +118,37 @@ namespace Yawha.Staff
                 JobChanged?.Invoke(this);
             }
             Step();
+        }
+
+        // 피곤·배고픔이 한계를 1시간 넘기면 하던 작업을 멈춘다. 스트레스가 최대면 불만, 하루 지나면 퇴사.
+        private bool CheckLimits()
+        {
+            var m = Member;
+            if (Current != null && Current.IsWork)
+            {
+                if (m.FatigueLimit || (m.HungerLimit && EatJob.FoodAvailable(ProductionManager.Instance)))
+                    CancelJob();
+            }
+            if (m.Stress >= StaffMember.Max && !m.Complained)
+            {
+                m.Complained = true;
+                StaffManager.Instance?.Notify($"{m.Name}이(가) 스트레스로 불만을 표시해요 · 하루 안에 풀어 주지 않으면 떠나요");
+            }
+            if (m.StressMaxed >= StaffMember.StressQuitMinutes && StaffManager.Instance != null)
+            {
+                StaffManager.Instance.Notify($"{m.Name}이(가) 스트레스를 견디지 못하고 떠났어요");
+                StaffManager.Instance.Fire(this);
+                return true;
+            }
+            return false;
+        }
+
+        // 자는 동안 캡슐을 눕힌다 (모델이 생기면 애니메이션으로 바꾼다)
+        public void SetSleeping(bool on)
+        {
+            if (visual == null) return;
+            visual.localRotation = on ? Quaternion.Euler(90f, 0f, 0f) : Quaternion.identity;
+            visual.localPosition = on ? new Vector3(0f, 0.25f, 0f) : new Vector3(0f, 0.8f, 0f);
         }
 
         private void Step()
