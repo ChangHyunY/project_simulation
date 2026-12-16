@@ -1,9 +1,94 @@
 fileFormatVersion: 2
-guid: 75e34fbc49b1a3146bc5f61574e7fad8
+guid: 007e0c774e37424ca5f20bedb796f974
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Facilities
+    second: {fileID: 2100000, guid: 5ca44bb7533edca41bce3e5b5d23c09c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Field0
+    second: {fileID: 2100000, guid: 0adec2643f0942f383430c875d157e4d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Field1
+    second: {fileID: 2100000, guid: fe43df618b14467895f1c5d4cda02ce3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Field2
+    second: {fileID: 2100000, guid: fe0716ed88df46eaa148e012e407d035, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Field3
+    second: {fileID: 2100000, guid: 82e9e8e5d76d4e38a5334f2da41f7b20, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Field4
+    second: {fileID: 2100000, guid: 00a241a4e2a5470aad41bacb756203ce, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Field5
+    second: {fileID: 2100000, guid: 6a166aa3ba3c424285bae79febbe1912, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Field6
+    second: {fileID: 2100000, guid: 322d4c1ef2d740edbac9d0cd6161a787, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Foliage
+    second: {fileID: 2100000, guid: 0c3db921067a4f2891443b4205f88d74, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Roof_Brown
+    second: {fileID: 2100000, guid: 4fbae98b3638451783e71cbd7bd3329d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Roof_Orange
+    second: {fileID: 2100000, guid: 99182f76b6f34a3388a269e562f9dbf7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Roof_Pale
+    second: {fileID: 2100000, guid: 3b1b9e910ec14c1881151787b6897ad0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Roof_Red
+    second: {fileID: 2100000, guid: ecdedd81a5d14407bf307c811f160c12, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Roof_Thatch
+    second: {fileID: 2100000, guid: 5e4768313ac64e1fa992d81ca18b2510, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Structure
+    second: {fileID: 2100000, guid: dd1c3bd6ea7b04943a4d0f4a2200ab39, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Terrain_Outer
+    second: {fileID: 2100000, guid: 6622e5aac3414295bbec3aa301a4b616, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Terrain_Village
+    second: {fileID: 2100000, guid: 0a0e6ada58de471690630106f65881bc, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -42,8 +127,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0
@@ -51,7 +136,7 @@ ModelImporter:
     useFileUnits: 1
     keepQuads: 0
     weldVertices: 1
-    bakeAxisConversion: 0
+    bakeAxisConversion: 1
     preserveHierarchy: 0
     skinWeightsMode: 0
     maxBonesPerVertex: 4

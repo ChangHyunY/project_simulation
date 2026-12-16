@@ -1,5 +1,7 @@
 # 첫 마을 에셋 사용법 (v8)
 
+> 저장소에 올린 버전은 아래 1~3단계가 이미 되어 있어요. FBX 설정(.meta: Bake Axis Conversion 켬, 카메라·조명 가져오기 끔), `Materials/`의 URP Lit 재질, 재질 자동 연결(M_Structure는 Art/Structure의 Structure.mat, M_Facilities는 Art/Facilities의 Facilities.mat)이 들어 있어요. `main` 씬에도 `Village_Layout`이 (0, 0, 0)에 놓여 있고, 바닥 Plane은 렌더러만 껐어요(콜라이더는 그대로).
+
 ## 들어 있는 것
 
 | 위치 | 내용 |
