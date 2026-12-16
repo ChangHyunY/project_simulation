@@ -1,0 +1,2 @@
+#!/bin/sh
+python tools/check_unity_assets.py || { echo "push 중단: 위 문제를 먼저 고치세요 (무시: git push --no-verify)"; exit 1; }
