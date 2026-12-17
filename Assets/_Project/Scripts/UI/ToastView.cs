@@ -47,6 +47,7 @@ namespace Yawha.UI
             if (cm != null)
             {
                 cm.OpenChanged += open => Push(open ? "포션 거치대와 가판대가 생겨서 손님이 오기 시작해요." : "거치대나 가판대가 없어서 손님이 오지 않아요.");
+                cm.Notice += Push;
                 cm.ResidentSatisfied += r => Push($"{r.Name}({r.TypeName})이(가) 만족했어요! 만족 주민 {cm.SatisfiedCount}/{cm.Roster.Count}");
             }
         }
