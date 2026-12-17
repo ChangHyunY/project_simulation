@@ -27,7 +27,13 @@ namespace Yawha.Building
             if (facilities == null) facilities = FindFirstObjectByType<FacilityManager>();
         }
 
-        private void Start() => Refresh();
+        private void Start()
+        {
+            if (wallDef == null || doorDef == null)
+                Debug.LogError("[ShopShell] Wall Def·Door Def가 비어 있어 외벽을 만들지 못해요. 직원·손님이 가게 벽을 지나다녀요. " +
+                               "Data/Facilities의 Wall·Door를 넣어 주세요.", this);
+            Refresh();
+        }
 
         // 건설 영역이 바뀌면(층 확장, 마을 이전) 다시 부른다.
         // 안쪽이 된 외벽은 걷어 내고, 새 둘레에 벽을 둔다.

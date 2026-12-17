@@ -135,6 +135,23 @@ namespace Yawha.Core
                 firing[i].Callback();
         }
 
+        // 불러오기: 06:00부터 지난 게임 분으로 시계를 옮긴다. 이벤트는 다시 부르지 않는다.
+        public void Restore(long minutes, int speed)
+        {
+            minutes = Math.Max(0, minutes);
+            long day = minutes / MinutesPerDay;
+            int off = (int)(minutes % MinutesPerDay);
+            double t = off < DayMinutes ? off / (double)DayMinutes * DayLen : DayLen + (off - DayMinutes) / (double)NightMinutes * NightLen;
+            totalRealSeconds = day * OneDayLen + t;
+            exactMinutes = minutes;
+            lastAbsMin = minutes;
+            timers.Clear();
+            DeltaMinutes = 0f;
+            beforeSpeed = 1;
+            Speed = 1;
+            SetSpeed(speed);
+        }
+
         public void SetSpeed(int s)
         {
             if (s is 0 or 1 or 2 or 4) Speed = s;

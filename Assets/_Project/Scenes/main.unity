@@ -1646,6 +1646,7 @@ GameObject:
   - component: {fileID: 1991458820}
   - component: {fileID: 1991458821}
   - component: {fileID: 1991458822}
+  - component: {fileID: 1991458823}
   m_Layer: 0
   m_Name: GameSystem
   m_TagString: Untagged
@@ -1804,6 +1805,7 @@ GameObject:
   - component: {fileID: 704112012}
   - component: {fileID: 704112013}
   - component: {fileID: 704112014}
+  - component: {fileID: 704112015}
   m_Layer: 5
   m_Name: HUD
   m_TagString: Untagged
@@ -2118,6 +2120,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 111a84a9a74a448ba49cecc7d60f89b4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.ResearchPanelView
+--- !u!114 &1991458823
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1991458807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5dffe8b32bad46ee8be343f4366763ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Save.SaveManager
+  facilityDefs:
+  - {fileID: 11400000, guid: 8c6aa7d2277f20c44b85b9dd61fd316e, type: 2}
+  - {fileID: 11400000, guid: 517ddc309b355c843b1ddf710c2c466f, type: 2}
+  - {fileID: 11400000, guid: 66093cacc35b4c74691ea310427aa3f9, type: 2}
+  - {fileID: 11400000, guid: 452f54af9622464c884506c9e139c540, type: 2}
+  - {fileID: 11400000, guid: 2aa3d44fb63a44019d7c45f5cdeab064, type: 2}
+  - {fileID: 11400000, guid: ab8d51147642442fad77d20985f77d4e, type: 2}
+  - {fileID: 11400000, guid: 0974e334483b41ef9990d3640f8acf84, type: 2}
+  - {fileID: 11400000, guid: 9ef9348c7fb445e4b5c3b98afc2a30f1, type: 2}
+  - {fileID: 11400000, guid: 4f2b1b63eda74520bf43631318d379ee, type: 2}
+  - {fileID: 11400000, guid: 8a6b1d51aba04af199a64bc3a7e121d5, type: 2}
+  - {fileID: 11400000, guid: d1246807c46e476fbd8d2db0d97ce772, type: 2}
+  - {fileID: 11400000, guid: 2ea5e5d18be04bba9e02ab561efdb85e, type: 2}
+  - {fileID: 11400000, guid: 25ff9a8db658409b812f00c3d9d55616, type: 2}
+  itemDefs:
+  - {fileID: 11400000, guid: f9ac5bcd17704290bf77b3bc8bac3838, type: 2}
+  - {fileID: 11400000, guid: 72730dff937644f796abb38c700024c7, type: 2}
+  - {fileID: 11400000, guid: c8ba34c354b0436a8ffa37d3aa015505, type: 2}
+  - {fileID: 11400000, guid: f484983fad0d4a6a9fd35a3027ef01e6, type: 2}
+  - {fileID: 11400000, guid: 3da2f8b887e045af8f5577802983639b, type: 2}
+  autoSave: 1
+--- !u!114 &704112015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704112000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66fe65161d6e4451a16025e52d89cf3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.UI.SavePanelView
 --- !u!1001 &1580246731
 PrefabInstance:
   m_ObjectHideFlags: 0

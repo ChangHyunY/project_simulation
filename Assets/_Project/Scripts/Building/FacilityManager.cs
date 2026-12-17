@@ -147,6 +147,70 @@ namespace Yawha.Building
             f.TimerId = tm.Schedule(f.Def.BuildMinutes, () => Complete(f));
         }
 
+        // 불러오기: 돈을 받지 않고 저장된 상태(완공·건설 진행)로 놓는다. 자리가 막혀 있으면 null.
+        public PlacedFacility Restore(FacilityDef def, Vector2Int anchor, int rot, bool built, float progress, bool free)
+        {
+            var cells = new List<Vector2Int>();
+            var front = new List<Vector2Int>();
+            Footprint.GetCells(anchor, def.Size, rot, cells);
+            Footprint.GetFrontCells(anchor, def.Size, rot, Footprint.FrontSideAt(rot, def.FrontSide), front);
+            foreach (var c in cells)
+                if (!floor.Grid.InBounds(c) || floor.IsOccupied(c)) return null;
+
+            var f = new PlacedFacility(nextId++, def, anchor, rot, cells, front) { Free = free };
+            facilities.Add(f.Id, f);
+            floor.Occupy(f.Cells, f.Id);
+            floor.ReserveFront(f.FrontCells);
+            var grid = floor.Grid;
+            var s = Footprint.RotatedSize(def.Size, rot);
+            var pos = grid.CellToWorldCenter(anchor) + new Vector3(s.x - 1, 0f, s.y - 1) * (grid.CellSize / 2);
+            FacilityView.Create(f, root, pos, Quaternion.Euler(0f, f.Rot * 90f, 0f), plannedMaterial);
+            f.View.SetPlanned(true);
+            RestoreBuild(f, built, progress);
+            return f;
+        }
+
+        public PlacedFacility RestoreEdge(FacilityDef def, EdgeId edge, bool built, float progress)
+        {
+            if (floor.IsEdgeOccupied(edge)) return null;
+            var f = new PlacedFacility(nextId++, def, edge);
+            facilities.Add(f.Id, f);
+            floor.OccupyEdge(edge, f.Id, def.EdgeKind);
+            var grid = floor.Grid;
+            var view = FacilityView.Create(f, root, grid.EdgeToWorldCenter(edge), Quaternion.identity, plannedMaterial);
+            view.FitToEdge(edge.Axis, grid.CellSize);
+            view.SetPlanned(true);
+            RestoreBuild(f, built, progress);
+            return f;
+        }
+
+        private void RestoreBuild(PlacedFacility f, bool built, float progress)
+        {
+            GridNav.Invalidate();
+            Planned?.Invoke(f);
+            if (built || f.Def.BuildMinutes <= 0f)
+            {
+                Complete(f);
+                return;
+            }
+            f.BuildProgress = progress;
+            var tm = TimeManager.Instance;
+            if (staffBuild || tm == null) return;
+            // 타이머 건설: 남은 시간만큼 다시 건다
+            float left = Mathf.Max(1f, f.Def.BuildMinutes - progress);
+            f.StartMinute = tm.TotalMinutes - (long)progress;
+            f.TotalMinutes = Math.Max(1, (long)Math.Ceiling(f.Def.BuildMinutes));
+            f.TimerId = tm.Schedule(left, () => Complete(f));
+        }
+
+        // 타이머 건설의 진행 (게임 분). 직원 건설은 BuildProgress.
+        public float ProgressMinutes(PlacedFacility f)
+        {
+            if (f.IsBuilt) return f.Def.BuildMinutes;
+            if (staffBuild || TimeManager.Instance == null) return f.BuildProgress;
+            return TimeManager.Instance.TotalMinutes - f.StartMinute;
+        }
+
         // 직원 건설: 게임 분만큼 진행하고, 다 지으면 true
         public bool AddBuildProgress(PlacedFacility f, float minutes)
         {
