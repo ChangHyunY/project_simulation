@@ -40,7 +40,7 @@ namespace Yawha.Staff
             {
                 w.Show(exit);
             }
-            w.Take(sm.GatherItem, sm.BasketSize + w.Member.GatherBonus());
+            w.Take(sm.GatherItem, sm.BasketSize + w.Member.GatherBonus() + Yawha.Research.ResearchManager.BasketBonus);
             w.Hauling = true;
 
             var dst = pm.StorageWithSpace(w.transform.position);

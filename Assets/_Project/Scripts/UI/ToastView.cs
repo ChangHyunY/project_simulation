@@ -43,6 +43,8 @@ namespace Yawha.UI
             if (StaffManager.Instance != null) StaffManager.Instance.Notice += Push;
             var pm = ProductionManager.Instance;
             if (pm != null) pm.HerbFieldOpened += () => Push("약초밭(산농원)이 열렸어요! 직원 창에서 실외·채집 우선순위를 확인하세요.");
+            var rm = Yawha.Research.ResearchManager.Instance;
+            if (rm != null) rm.Notice += Push;
             var cm = CustomerManager.Instance;
             if (cm != null)
             {

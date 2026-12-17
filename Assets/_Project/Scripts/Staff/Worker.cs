@@ -4,7 +4,7 @@ namespace Yawha.Staff
     using System.Collections;
     using System.Collections.Generic;
     using UnityEngine;
-    using UnityEngine.AI;
+    using Yawha.Building;
     using Yawha.Core;
     using Yawha.Production;
 
@@ -15,12 +15,11 @@ namespace Yawha.Staff
         public const float BaseSpeed = 2.5f;    // 1x에서 초당 m
         public const int CarryLimit = 10;
 
-        private NavMeshAgent agent;
+        private GridMover mover;
         private Renderer[] renderers;
         private Collider body;
         private Transform visual;
         private readonly Stack<IEnumerator> steps = new();
-        private NavMeshPath path;   // 생성자에서 만들면 안 됨 (Unity 예외) → 처음 쓸 때 만든다
         private float idleTimer;
 
         public StaffMember Member { get; private set; }
@@ -37,7 +36,7 @@ namespace Yawha.Staff
 
         public static Worker Spawn(StaffMember member, Vector3 at, Transform parent)
         {
-            // 루트: 에이전트와 클릭용 콜라이더. 자식 Body: 보이는 캡슐(잘 때 눕힌다)
+            // 루트: 이동기와 클릭용 콜라이더. 자식 Body: 보이는 캡슐(잘 때 눕힌다)
             var go = new GameObject($"Staff_{member.Name}");
             go.transform.SetParent(parent, false);
             go.transform.position = at;
@@ -67,14 +66,9 @@ namespace Yawha.Staff
             w.body = col;
             w.visual = bodyGo.transform;
             w.renderers = go.GetComponentsInChildren<Renderer>();
-            w.agent = go.AddComponent<NavMeshAgent>();
-            w.agent.radius = 0.25f;
-            w.agent.height = 1.6f;
-            w.agent.baseOffset = 0f;
-            w.agent.speed = BaseSpeed;
-            w.agent.angularSpeed = 720f;
-            w.agent.acceleration = 16f;
-            w.agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+            w.mover = go.AddComponent<GridMover>();
+            w.mover.speed = BaseSpeed;
+            w.mover.height = 0f;
             w.Warp(at);
             return w;
         }
@@ -89,14 +83,8 @@ namespace Yawha.Staff
         {
             var tm = TimeManager.Instance;
             bool paused = tm == null || tm.Speed == 0;
-            if (agent.enabled && agent.isOnNavMesh)
-            {
-                agent.isStopped = paused;
-                agent.speed = BaseSpeed * (tm != null ? tm.Speed : 1) * Member.MoveSpeed(Hauling);
-            }
+            mover.SpeedScale = Member.MoveSpeed(Hauling);
             if (paused) return;
-
-            if (agent.enabled && !agent.isOnNavMesh) Warp(transform.position);
 
             Member.TickNeeds(Current != null ? Current.Mode : NeedMode.Idle, tm.DeltaMinutes);
             if (CheckLimits()) return;   // 스트레스로 퇴사
@@ -224,34 +212,17 @@ namespace Yawha.Staff
         public IEnumerator MoveTo(Vector3 target, float tolerance = 0.6f)
         {
             MoveOk = false;
-            if (!agent.enabled) yield break;
-            if (!NavMesh.SamplePosition(target, out var hit, 1.5f, NavMesh.AllAreas)) yield break;
-            if (!agent.isOnNavMesh) Warp(transform.position);
-            if (!agent.isOnNavMesh) yield break;
-            path ??= new NavMeshPath();
-            if (!agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete) yield break;
-            agent.SetPath(path);
-            float stuck = 0f;
-            var last = transform.position;
-            while (true)
+            if (Hidden) yield break;
+            if (!mover.SetDestination(target)) yield break;
+            try
             {
-                yield return null;
-                if (!agent.isOnNavMesh) yield break;
-                if (!agent.pathPending && agent.remainingDistance <= 0.1f) break;
-                // NavMesh가 다시 구워져 길을 잃으면 다시 찾는다
-                if (!agent.pathPending && !agent.hasPath)
-                {
-                    if (!agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete) yield break;
-                    agent.SetPath(path);
-                }
-                stuck = (transform.position - last).sqrMagnitude < 1e-6f ? stuck + Time.deltaTime : 0f;
-                last = transform.position;
-                if (stuck > 3f) break;
+                while (mover.Moving) yield return null;
             }
-            var d = transform.position - hit.position;
-            d.y = 0f;
-            MoveOk = d.magnitude <= tolerance;
-            if (agent.isOnNavMesh) agent.ResetPath();
+            finally
+            {
+                mover.Stop();
+            }
+            MoveOk = mover.DistanceTo(target) <= tolerance;
         }
 
         // 게임 분 기준으로 일한다. speed는 직원 배율. onTick은 이번 프레임에 한 일(게임 분)을 받는다.
@@ -277,7 +248,7 @@ namespace Yawha.Staff
             Hidden = true;
             foreach (var r in renderers) r.enabled = false;
             body.enabled = false;
-            agent.enabled = false;
+            mover.Stop();
         }
 
         public void Show(Vector3 at)
@@ -285,14 +256,12 @@ namespace Yawha.Staff
             Hidden = false;
             foreach (var r in renderers) r.enabled = true;
             body.enabled = true;
-            agent.enabled = true;
             Warp(at);
         }
 
         public void Warp(Vector3 at)
         {
-            if (!agent.enabled) { transform.position = at; return; }
-            if (NavMesh.SamplePosition(at, out var hit, 3f, NavMesh.AllAreas)) agent.Warp(hit.position);
+            if (mover != null) mover.Warp(at);
             else transform.position = at;
         }
     }

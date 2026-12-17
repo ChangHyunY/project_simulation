@@ -59,6 +59,13 @@ namespace Yawha.UI
                     dock.Open(st);
                     return;
                 }
+                if (st != null && st.Role == FacilityRole.Research)
+                {
+                    CloseAll();
+                    var rp = FindFirstObjectByType<ResearchPanelView>();
+                    if (rp != null) rp.Show(true);
+                    return;
+                }
             }
             CloseAll();
         }
