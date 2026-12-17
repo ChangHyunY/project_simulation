@@ -13,7 +13,8 @@ namespace Yawha.Customers
     public sealed class Customer : MonoBehaviour
     {
         public const float FastMinutes = 28f;       // 20초 (1x 낮, 1.4분/초)
-        public const float PatienceMinutes = 90f;
+        public const float BasePatience = 90f;
+        public static float PatienceMinutes => BasePatience * Yawha.Research.ResearchManager.PatienceScale;
 
         private NavMeshAgent agent;
         private Renderer[] renderers;

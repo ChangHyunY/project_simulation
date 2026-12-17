@@ -143,7 +143,7 @@ namespace Yawha.Customers
 
             nextSpawn -= tm.DeltaMinutes;
             if (nextSpawn > 0f) return;
-            nextSpawn = UnityEngine.Random.Range(spawnGap.x, spawnGap.y);
+            nextSpawn = UnityEngine.Random.Range(spawnGap.x, spawnGap.y) / Yawha.Research.ResearchManager.VisitScale;
             if (active.Count >= maxInShop) return;
             TrySpawn(pm, tm.Hour);
         }
