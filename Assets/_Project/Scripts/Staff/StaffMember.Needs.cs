@@ -20,6 +20,18 @@ namespace Yawha.Staff
         public float StressMaxed { get; private set; }
         public bool Complained { get; set; }
 
+        // 불러오기
+        public void RestoreNeeds(float hunger, float fatigue, float stress, float hungerOver, float fatigueOver, float stressMaxed, bool complained)
+        {
+            Hunger = hunger;
+            Fatigue = fatigue;
+            Stress = stress;
+            HungerOver = hungerOver;
+            FatigueOver = fatigueOver;
+            StressMaxed = stressMaxed;
+            Complained = complained;
+        }
+
         public static Block[] DefaultSchedule()
         {
             var s = new Block[24];

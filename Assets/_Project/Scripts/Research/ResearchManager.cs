@@ -111,6 +111,25 @@ namespace Yawha.Research
             return false;
         }
 
+        // ── 저장 ──
+        public IEnumerable<string> DoneIds => done;
+        public IEnumerable<string> PaidIds => paid;
+        public IReadOnlyDictionary<string, float> ProgressMap => progress;
+
+        // 불러오기: 시설보다 먼저 부른다 (거치대 칸 수가 연구에 따라 달라서).
+        public void Restore(IEnumerable<string> doneIds, IEnumerable<string> paidIds, IDictionary<string, float> prog, string current)
+        {
+            done.Clear(); paid.Clear(); progress.Clear();
+            if (doneIds != null) foreach (var id in doneIds) done.Add(id);
+            if (paidIds != null) foreach (var id in paidIds) paid.Add(id);
+            if (prog != null) foreach (var kv in prog) progress[kv.Key] = kv.Value;
+            Current = null;
+            if (!string.IsNullOrEmpty(current))
+                foreach (var n in ResearchNode.All) if (n.Id == current) Current = n;
+            foreach (var n in ResearchNode.All) if (done.Contains(n.Id)) Apply(n);
+            Changed?.Invoke();
+        }
+
         // 바로 적용해야 하는 효과 (나머지는 쓰는 곳에서 Has로 확인한다)
         private static void Apply(ResearchNode n)
         {
