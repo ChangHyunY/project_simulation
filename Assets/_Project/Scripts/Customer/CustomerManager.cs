@@ -108,6 +108,17 @@ namespace Yawha.Customers
 
         public void ToggleNightOpen() => SetNightOpen(!nightOpen);
 
+        // 불러오기: 주민 기록(roster 순서 그대로)과 판매 기록
+        public void Restore(int sales, int revenue, bool night)
+        {
+            SalesCount = sales;
+            Revenue = revenue;
+            int n = 0;
+            foreach (var r in roster) if (r.Satisfied) n++;
+            SatisfiedCount = n;
+            SetNightOpen(night);
+        }
+
         private void Awake()
         {
             if (westRoad.Count == 0) westRoad.Add(new Vector2(-2, -2));

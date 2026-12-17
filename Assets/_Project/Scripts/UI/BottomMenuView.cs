@@ -5,7 +5,7 @@ namespace Yawha.UI
     using UnityEngine.UI;
     using Yawha.Building;
 
-    // 화면 아래 가운데 메뉴: [건설] [직원] [연구]. 마을은 시스템이 생길 때 붙인다.
+    // 화면 아래 가운데 메뉴: [건설] [직원] [연구] [저장]. 마을은 시스템이 생길 때 붙인다.
     public sealed class BottomMenuView : MonoBehaviour
     {
         [SerializeField] private BuildController build;
@@ -13,6 +13,7 @@ namespace Yawha.UI
         private RectTransform bar;
         private StaffPanelView staffPanel;
         private ResearchPanelView researchPanel;
+        private SavePanelView savePanel;
         private readonly Dictionary<string, Button> buttons = new();
 
         public RectTransform Bar => bar;
@@ -41,6 +42,13 @@ namespace Yawha.UI
                 if (build != null && build.IsActive) build.SetActive(false);
                 researchPanel.Toggle();
             });
+            Add("save", "저장", () =>
+            {
+                if (savePanel == null) savePanel = FindFirstObjectByType<SavePanelView>();
+                if (savePanel == null) return;
+                if (build != null && build.IsActive) build.SetActive(false);
+                savePanel.Toggle();
+            });
         }
 
         public Button Add(string key, string label, System.Action onClick)
@@ -65,6 +73,7 @@ namespace Yawha.UI
             if (build != null) SetOn("build", build.IsActive);
             SetOn("staff", staffPanel != null && staffPanel.IsOpen);
             SetOn("research", researchPanel != null && researchPanel.IsOpen);
+            SetOn("save", savePanel != null && savePanel.IsOpen);
         }
     }
 }

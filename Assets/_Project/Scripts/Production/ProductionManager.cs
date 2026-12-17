@@ -63,7 +63,7 @@ namespace Yawha.Production
 
         private void Start()
         {
-            if (startStorage == null) return;
+            if (startStorage == null || Yawha.Save.SaveManager.Loading) return;
             var f = facilities.PlaceFree(startStorage, startAnchor, startRot);
             if (f == null)
             {
@@ -83,6 +83,9 @@ namespace Yawha.Production
             HerbFieldOpen = true;
             HerbFieldOpened?.Invoke();
         }
+
+        // 불러오기: 알림 없이 약초밭 상태만 맞춘다.
+        public void RestoreHerbField(bool open) => HerbFieldOpen = open;
 
         private void OnBuilt(PlacedFacility f)
         {

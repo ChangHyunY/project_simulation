@@ -133,6 +133,16 @@ namespace Yawha.Staff
             return w;
         }
 
+        // 불러오기: 후보를 거치지 않고 바로 직원으로. 걸을 수 없는 자리면 입구에서 시작.
+        public Worker Restore(StaffMember m, Vector3 at)
+        {
+            if (!GridNav.IsWalkable(at)) at = floor.EntranceWorld + Vector3.back;
+            var w = Worker.Spawn(m, at, root);
+            workers.Add(w);
+            Changed?.Invoke();
+            return w;
+        }
+
         public void Fire(Worker w)
         {
             if (!workers.Remove(w)) return;

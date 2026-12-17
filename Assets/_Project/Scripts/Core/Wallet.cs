@@ -51,6 +51,13 @@ namespace Yawha.Core
             GoldChanged?.Invoke(Gold);
         }
 
+        // 불러오기
+        public void SetGold(int gold)
+        {
+            Gold = gold;
+            GoldChanged?.Invoke(Gold);
+        }
+
         public void Add(int amount)
         {
             if (amount < 0)

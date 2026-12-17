@@ -84,6 +84,12 @@ namespace Yawha.Building
                         points.AddRange(rest);
                         index = 0;
                     }
+                    else
+                    {
+                        // 새 벽·가구로 길이 막혔다: 옛길로 벽을 뚫고 가지 않게 그 자리에 선다.
+                        Stop();
+                        return;
+                    }
                 }
             }
 
