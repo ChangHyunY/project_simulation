@@ -1639,7 +1639,6 @@ GameObject:
   - component: {fileID: 1991458812}
   - component: {fileID: 1991458813}
   - component: {fileID: 1991458814}
-  - component: {fileID: 1991458815}
   - component: {fileID: 1991458816}
   - component: {fileID: 1991458817}
   - component: {fileID: 1991458818}
@@ -1768,22 +1767,6 @@ MonoBehaviour:
   plannedMaterial: {fileID: 2100000, guid: d8936bfb3b524001800b83fa2d22e20a, type: 2}
   demolishMaterial: {fileID: 2100000, guid: aacd0cdb0f3a1c14b89ea5581d5cd2c7, type: 2}
   instantBuild: 0
---- !u!114 &1991458815
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1991458807}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 81b359c7954b4a88b61e5fbed479c612, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Building.ShopNavMesh
-  floor: {fileID: 1991458812}
-  facilities: {fileID: 1991458814}
-  margin: 3
-  wallThickness: 0.2
 --- !u!114 &1991458816
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1972,8 +1955,12 @@ MonoBehaviour:
   floor: {fileID: 1991458812}
   spawnGap: {x: 15, y: 35}
   maxInShop: 4
-  streetWest: {x: -2, y: -2}
-  streetEast: {x: 13, y: -2}
+  westRoad:
+  - {x: -16, y: -2}
+  - {x: -2, y: -2}
+  eastRoad:
+  - {x: 28, y: -2}
+  - {x: 13, y: -2}
 --- !u!114 &1991458820
 MonoBehaviour:
   m_ObjectHideFlags: 0

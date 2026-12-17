@@ -16,9 +16,10 @@ namespace Yawha.Customers
         [Tooltip("손님 사이 간격 (게임 분)")]
         [SerializeField] private Vector2 spawnGap = new(15f, 35f);
         [SerializeField] private int maxInShop = 4;
-        [Tooltip("손님이 들어오고 나가는 길 끝 칸 (격자 밖이어도 됨)")]
-        [SerializeField] private Vector2Int streetWest = new(-2, -2);
-        [SerializeField] private Vector2Int streetEast = new(13, -2);
+        [Tooltip("서쪽 마을 길 경로점 (칸 좌표, 격자 밖이어도 됨). 마을 끝 → 가게 앞 길 순서. 마지막 점은 가게 격자 둘레 4칸 안이어야 해요.")]
+        [SerializeField] private List<Vector2> westRoad = new() { new(-16, -2), new(-2, -2) };
+        [Tooltip("동쪽 마을 길 경로점. 마을 끝 → 가게 앞 길 순서.")]
+        [SerializeField] private List<Vector2> eastRoad = new() { new(28, -2), new(13, -2) };
 
         [Header("밤 영업")]
         [Tooltip("켜면 밤에도 가게를 연다. 기본은 휴업.")]
@@ -39,8 +40,33 @@ namespace Yawha.Customers
         public int Revenue { get; private set; }
         public int SatisfiedCount { get; private set; }
         public bool Open { get; private set; }
-        public Vector3 StreetWest => floor.Grid.CellToWorldCenter(streetWest);
-        public Vector3 StreetEast => floor.Grid.CellToWorldCenter(streetEast);
+        public Vector3 StreetWest => RoadPoint(westRoad[westRoad.Count - 1]);
+        public Vector3 StreetEast => RoadPoint(eastRoad[eastRoad.Count - 1]);
+
+        private Vector3 RoadPoint(Vector2 c) => floor.Grid.Origin + new Vector3(c.x + 0.5f, 0f, c.y + 0.5f) * floor.Grid.CellSize;
+
+        // 마을 끝 → 가게 앞 길
+        private List<Vector3> Road(List<Vector2> road)
+        {
+            var list = new List<Vector3>();
+            foreach (var c in road) list.Add(RoadPoint(c));
+            return list;
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (floor == null) return;
+            foreach (var road in new[] { westRoad, eastRoad })
+            {
+                Gizmos.color = new Color(0.9f, 0.7f, 0.2f, 0.9f);
+                for (int i = 0; i < road.Count; i++)
+                {
+                    var p = RoadPoint(road[i]) + Vector3.up * 0.1f;
+                    Gizmos.DrawSphere(p, 0.2f);
+                    if (i > 0) Gizmos.DrawLine(RoadPoint(road[i - 1]) + Vector3.up * 0.1f, p);
+                }
+            }
+        }
 
         public event Action<Customer, int> Sold;
         public event Action<Resident> ResidentSatisfied;
@@ -84,6 +110,8 @@ namespace Yawha.Customers
 
         private void Awake()
         {
+            if (westRoad.Count == 0) westRoad.Add(new Vector2(-2, -2));
+            if (eastRoad.Count == 0) eastRoad.Add(new Vector2(13, -2));
             Instance = this;
             if (floor == null) floor = FindFirstObjectByType<ShopFloor>();
             roster.AddRange(Resident.CreateRoster());
@@ -172,12 +200,13 @@ namespace Yawha.Customers
 
             var res = pool[UnityEngine.Random.Range(0, pool.Count)];
             bool west = UnityEngine.Random.value < 0.5f;
-            var from = west ? StreetWest : StreetEast;
-            var to = west ? StreetEast : StreetWest;
+            var arrive = Road(west ? westRoad : eastRoad);
+            var leave = Road(west ? eastRoad : westRoad);
+            leave.Reverse();    // 가게 앞 길 → 마을 끝
             res.InShop = true;
             res.Found = true;
             res.Visits++;
-            var c = Customer.Spawn(this, res, wanted, counter, from, to, root);
+            var c = Customer.Spawn(this, res, wanted, counter, arrive, leave, root);
             c.Left += OnLeft;
             active.Add(c);
             Arrived?.Invoke(c);

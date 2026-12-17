@@ -132,6 +132,7 @@ namespace Yawha.Building
 
         private void StartBuild(PlacedFacility f, bool instant = false)
         {
+            GridNav.Invalidate();
             Planned?.Invoke(f);
 
             var tm = TimeManager.Instance;
@@ -190,6 +191,7 @@ namespace Yawha.Building
             if (f.View != null) Destroy(f.View.gameObject);
             if (Wallet.Instance != null && !f.Free) Wallet.Instance.Add(f.Def.Cost);
 
+            GridNav.Invalidate();
             Removed?.Invoke(f);
             return true;
         }
@@ -212,6 +214,7 @@ namespace Yawha.Building
         {
             if (f.IsBuilt || !facilities.ContainsKey(f.Id)) return;
             f.State = FacilityState.Built;
+            GridNav.Invalidate();
             f.TimerId = 0;
             if (f.View != null) f.View.SetPlanned(false);
             Built?.Invoke(f);

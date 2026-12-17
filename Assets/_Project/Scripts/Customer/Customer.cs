@@ -3,7 +3,7 @@ namespace Yawha.Customers
     using System;
     using System.Collections.Generic;
     using UnityEngine;
-    using UnityEngine.AI;
+    using Yawha.Building;
     using Yawha.Core;
     using Yawha.Production;
 
@@ -16,11 +16,13 @@ namespace Yawha.Customers
         public const float BasePatience = 90f;
         public static float PatienceMinutes => BasePatience * Yawha.Research.ResearchManager.PatienceScale;
 
-        private NavMeshAgent agent;
+        private GridMover mover;
+        private List<Vector3> arriveRoute;     // 마을 길 경로점 (가게 앞 길까지)
+        private List<Vector3> leaveRoute;      // 가게 앞 길에서 마을 끝까지
         private Renderer[] renderers;
         private Vector3 target = new(float.MaxValue, 0f, 0f);
         private Vector3 wantSlot = new(float.MaxValue, 0f, 0f);
-        private Vector3 exit;
+        private Vector3 exit;                  // 나갈 때 들르는 가게 앞 길 칸
         private float sinceFront = -1f;     // 줄 맨 앞에 선 뒤 지난 게임 분 (-1이면 아직)
         private float waited;
         private CustomerManager owner;
@@ -42,7 +44,7 @@ namespace Yawha.Customers
             {
                 var d = transform.position - target;
                 d.y = 0f;
-                return d.sqrMagnitude <= 0.5f * 0.5f || (agent.isOnNavMesh && !agent.pathPending && agent.hasPath && agent.remainingDistance <= 0.3f);
+                return !mover.Moving && d.sqrMagnitude <= 0.5f * 0.5f;
             }
         }
         public float Patience01 => Mathf.Clamp01(1f - waited / PatienceMinutes);
@@ -55,13 +57,16 @@ namespace Yawha.Customers
 
         public event Action<Customer> Left;
 
-        public static Customer Spawn(CustomerManager owner, Resident r, ItemDef wanted, Station counter, Vector3 at, Vector3 exit, Transform parent)
+        // arrive: 마을 끝에서 가게 앞 길까지 경로점 (첫 점에서 나타난다). leave: 가게 앞 길에서 마을 끝까지 (첫 점이 나가는 길 칸).
+        public static Customer Spawn(CustomerManager owner, Resident r, ItemDef wanted, Station counter,
+                                     IReadOnlyList<Vector3> arrive, IReadOnlyList<Vector3> leave, Transform parent)
         {
             var info = Resident.TypeInfo(r.Type);
             var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             go.name = $"Customer_{r.Name}";
             go.transform.SetParent(parent, false);
             go.transform.localScale = new Vector3(0.5f, 0.8f, 0.5f);
+            var at = arrive[0];
             go.transform.position = at;
             var color = r.Type == ResidentType.Farmer ? new Color32(0x8a, 0x8a, 0x3a, 0xff)
                       : r.Type == ResidentType.Guard ? new Color32(0x4a, 0x6a, 0x9a, 0xff)
@@ -74,20 +79,19 @@ namespace Yawha.Customers
             c.Wanted = wanted;
             c.Price = wanted != null ? wanted.Price : 0;
             c.Counter = counter;
-            c.exit = exit;
+            c.exit = leave[0];
+            c.arriveRoute = new List<Vector3>(arrive);
+            c.leaveRoute = new List<Vector3>(leave);
+            c.leaveRoute.RemoveAt(0);
             c.renderers = go.GetComponentsInChildren<Renderer>();
             c.Conditions.Add(Condition.Want);
             c.Conditions.Add(info.a);
             c.Conditions.Add(info.b);
 
-            c.agent = go.AddComponent<NavMeshAgent>();
-            c.agent.radius = 0.25f;
-            c.agent.height = 1.6f;
-            c.agent.baseOffset = 0.8f;
-            c.agent.speed = 2.2f;
-            c.agent.angularSpeed = 720f;
-            c.agent.acceleration = 16f;
-            if (NavMesh.SamplePosition(at, out var hit, 3f, NavMesh.AllAreas)) c.agent.Warp(hit.position);
+            c.mover = go.AddComponent<GridMover>();
+            c.mover.speed = 2.2f;
+            c.mover.height = 0.8f;
+            c.mover.Warp(at);
 
             counter.Queue.Add(c);
             c.State = CustomerState.Queued;
@@ -108,11 +112,6 @@ namespace Yawha.Customers
         {
             var tm = TimeManager.Instance;
             bool paused = tm == null || tm.Speed == 0;
-            if (agent.isOnNavMesh)
-            {
-                agent.isStopped = paused;
-                agent.speed = 2.2f * (tm != null ? tm.Speed : 1);
-            }
             if (paused) return;
             float dm = tm.DeltaMinutes;
 
@@ -127,11 +126,14 @@ namespace Yawha.Customers
                     }
                     int idx = Counter.Queue.IndexOf(this);
                     var slot = QueueSlot(Mathf.Max(0, idx));
-                    if ((slot - wantSlot).sqrMagnitude > 0.01f && agent.isOnNavMesh)
+                    if ((slot - wantSlot).sqrMagnitude > 0.01f)
                     {
                         wantSlot = slot;
-                        target = NavMesh.SamplePosition(slot, out var hit, 1.5f, NavMesh.AllAreas) ? hit.position : slot;
-                        agent.SetDestination(target);
+                        target = slot;
+                        // 처음에는 마을 길을 따라 온 뒤 가게 안으로, 그다음부터는 줄 자리만 옮긴다
+                        bool ok = arriveRoute != null ? mover.SetRoute(arriveRoute, target, null) : mover.SetDestination(target);
+                        if (arriveRoute != null && !ok) mover.SetRoute(arriveRoute, arriveRoute[arriveRoute.Count - 1], null);
+                        arriveRoute = null;
                     }
                     if (Arrived)
                     {
@@ -199,12 +201,8 @@ namespace Yawha.Customers
             if (Counter != null) Counter.Queue.Remove(this);
             State = CustomerState.Leaving;
             BeingServed = false;
-            if (agent.isOnNavMesh && NavMesh.SamplePosition(exit, out var hit, 2f, NavMesh.AllAreas))
-            {
-                target = hit.position;
-                agent.SetDestination(target);
-            }
-            else Destroy(gameObject, 0.1f);
+            target = leaveRoute != null && leaveRoute.Count > 0 ? leaveRoute[leaveRoute.Count - 1] : exit;
+            if (!mover.SetRoute(null, exit, leaveRoute)) Destroy(gameObject, 0.1f);
             Left?.Invoke(this);
         }
     }
