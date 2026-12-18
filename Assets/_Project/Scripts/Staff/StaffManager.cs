@@ -7,8 +7,10 @@ namespace Yawha.Staff
     using Yawha.Core;
     using Yawha.Production;
 
-    // 고용 후보, 고용·해고, 직원 목록, 채집 설정.
-    // 후보는 3명, 게임 시간으로 하루 3번(06·14·22시) 새로고침 (기획서 고용과 특성).
+    // 직원 목록, 시작 직원, 주간 지원자, 고용·해고, 채집 설정 (기획서 고용과 특성).
+    // 새 게임: 플레이어가 시작 직원 3명을 직접 만든다 (StartStaffView → StartWith).
+    // 그 뒤 한 주(게임 7일)에 한 번, 아침 06:00에 지원자 3명이 입구 옆에 선다. 1명만 고용하거나 모두 거절,
+    // 그 주가 끝날 때까지 정하지 않으면 다음 지원자가 올 때 모두 떠난다. 지원자는 새로고침할 수 없다.
     public sealed class StaffManager : MonoBehaviour
     {
         [SerializeField] private ShopFloor floor;
@@ -23,53 +25,51 @@ namespace Yawha.Staff
         [Tooltip("마을 길 서쪽 끝 이정표 칸")]
         [SerializeField] private Vector2Int trailEnd = new(-2, -2);
 
+        [Header("지원자")]
+        [Tooltip("지원자가 오는 간격 (게임 일)")]
+        [SerializeField] private int applicantDays = 7;
+        [Tooltip("지원자 무리가 서는 자리: 입구 칸 중심에서 떨어진 거리 (m)")]
+        [SerializeField] private Vector3 applicantOffset = new(2f, 0f, -0.6f);
+
         private readonly List<Worker> workers = new();
-        private readonly List<StaffMember> candidates = new();
+        private readonly List<StaffMember> applicants = new();
         private Transform root;
 
         public static StaffManager Instance { get; private set; }
 
         public IReadOnlyList<Worker> Workers => workers;
-        public IReadOnlyList<StaffMember> Candidates => candidates;
+        public IReadOnlyList<StaffMember> Applicants => applicants;
+        public bool HasApplicants => applicants.Count > 0;
+        public int ApplicantDays => Mathf.Max(1, applicantDays);
+        // 다음 지원자가 오는 날 (0부터 센 일차)
+        public int NextApplicantDay
+        {
+            get
+            {
+                int day = TimeManager.Instance != null ? TimeManager.Instance.Day : 0;
+                return (day / ApplicantDays + 1) * ApplicantDays;
+            }
+        }
+        // 지원자 무리 가운데 자리
+        public Vector3 ApplicantSpot => floor.EntranceWorld + applicantOffset;
         public ItemDef GatherItem => gatherItem;
         public int BasketSize => basketSize;
         public ItemDef BerryItem => berryItem;
         public int BerryCount => berryCount;
         public float GatherMinutes => gatherMinutes;
         public Vector3 TrailEnd => floor.Grid.CellToWorldCenter(trailEnd);
-        public int TotalWage
-        {
-            get
-            {
-                int n = 0;
-                foreach (var w in workers) n += w.Member.DailyWage;
-                return n;
-            }
-        }
 
-        public event Action Changed;            // 직원·후보 목록이 바뀌면
-        public event Action<string> Notice;     // 알림 (불만, 퇴사)
+        public event Action Changed;            // 직원 목록이 바뀌면
+        public event Action ApplicantsChanged;  // 지원자가 오거나 떠나면
+        public event Action<string> Notice;     // 알림 (숙련도, 고용)
 
         public void Notify(string text) => Notice?.Invoke(text);
-
-        private static readonly string[] namePool =
-        {
-            "엘린", "브람", "노아", "세라", "모라", "한나", "테오", "릴리", "벤", "아다", "오스카", "미라",
-            "펠릭스", "니나", "토비", "유나", "레오", "소피", "막스", "로자",
-        };
-
-        private static readonly Color[] colors =
-        {
-            new Color32(0x4a, 0x3a, 0x8a, 0xff), new Color32(0x3a, 0x6a, 0x5a, 0xff), new Color32(0x5a, 0x7a, 0x3a, 0xff),
-            new Color32(0xa0, 0x5a, 0x4a, 0xff), new Color32(0x8a, 0x5a, 0x3a, 0xff), new Color32(0x6a, 0x4a, 0x3a, 0xff),
-        };
 
         private void Awake()
         {
             Instance = this;
             if (floor == null) floor = FindFirstObjectByType<ShopFloor>();
             root = new GameObject("Staff").transform;
-            RefreshCandidates();
         }
 
         private void OnDestroy()
@@ -79,61 +79,83 @@ namespace Yawha.Staff
 
         private void OnEnable()
         {
-            if (TimeManager.Instance != null) TimeManager.Instance.OnHour += OnHour;
+            if (TimeManager.Instance != null) TimeManager.Instance.OnNewDay += OnNewDay;
         }
 
         private void OnDisable()
         {
-            if (TimeManager.Instance != null) TimeManager.Instance.OnHour -= OnHour;
+            if (TimeManager.Instance != null) TimeManager.Instance.OnNewDay -= OnNewDay;
         }
 
-        private void OnHour(int hour)
+        private void OnNewDay(long day)
         {
-            if (hour == 6 || hour == 14 || hour == 22) RefreshCandidates();
+            if (day > 0 && day % ApplicantDays == 0) ArriveApplicants();
         }
 
-        public void RefreshCandidates()
+        // 새 지원자 3명. 지난주 지원자가 남아 있으면 떠난다.
+        public void ArriveApplicants()
         {
-            candidates.Clear();
-            var jobTraits = new List<Trait>();
-            foreach (var t in Trait.GoodList) if (t.Job != null) jobTraits.Add(t);
-            var others = new List<Trait>();
-            foreach (var t in Trait.GoodList) if (t.Job == null) others.Add(t);
+            applicants.Clear();
+            for (int i = 0; i < 3; i++) applicants.Add(StaffFactory.Roll(null, UsedNames()));
+            ApplicantsChanged?.Invoke();
+            Notify("가게 입구 옆에 지원자 3명이 왔어요 · 머리 위 ! 를 눌러 한 명을 고르세요");
+        }
 
-            for (int i = 0; i < 3; i++)
+        // 지금 직원·지원자의 이름
+        public HashSet<string> UsedNames()
+        {
+            var used = new HashSet<string>();
+            foreach (var w in workers) used.Add(w.Member.Name);
+            foreach (var c in applicants) used.Add(c.Name);
+            return used;
+        }
+
+        // 새 게임: 플레이어가 만든 시작 직원으로 출발
+        public void StartWith(IReadOnlyList<StaffMember> members)
+        {
+            for (int i = 0; i < members.Count; i++)
             {
-                var traits = new List<Trait> { jobTraits[UnityEngine.Random.Range(0, jobTraits.Count)] };
-                if (UnityEngine.Random.value < 0.5f) traits.Add(others[UnityEngine.Random.Range(0, others.Count)]);
-                if (UnityEngine.Random.value < 0.5f) traits.Add(Trait.BadList[UnityEngine.Random.Range(0, Trait.BadList.Count)]);
-                int good = 0, bad = 0;
-                foreach (var t in traits) { if (t.Good) good++; else bad++; }
-                int wage = 30 + good * 10 - bad * 5 + UnityEngine.Random.Range(0, 3) * 5;
-                candidates.Add(new StaffMember(PickName(), traits, wage, colors[UnityEngine.Random.Range(0, colors.Length)]));
+                var at = floor.EntranceWorld + Vector3.back + Vector3.right * ((i - (members.Count - 1) / 2f) * 0.8f);
+                if (!GridNav.IsWalkable(at)) at = floor.EntranceWorld + Vector3.back;
+                workers.Add(Worker.Spawn(members[i], at, root));
             }
             Changed?.Invoke();
         }
 
-        // 지금 직원·후보와 겹치지 않는 이름
-        private string PickName()
-        {
-            var used = new HashSet<string>();
-            foreach (var w in workers) used.Add(w.Member.Name);
-            foreach (var c in candidates) used.Add(c.Name);
-            var free = new List<string>();
-            foreach (var n in namePool) if (!used.Contains(n)) free.Add(n);
-            return free.Count > 0 ? free[UnityEngine.Random.Range(0, free.Count)] : $"직원{used.Count + 1}";
-        }
-
+        // 지원자 1명 고용 → 나머지는 떠난다 (한 주에 1명)
         public Worker Hire(StaffMember m)
         {
-            if (!candidates.Remove(m)) return null;
-            var w = Worker.Spawn(m, floor.EntranceWorld + Vector3.back, root);
+            int i = applicants.IndexOf(m);
+            if (i < 0) return null;
+            var at = ApplicantSpot + Vector3.right * ((i - 1) * 0.8f);
+            if (!GridNav.IsWalkable(at)) at = floor.EntranceWorld + Vector3.back;
+            applicants.Clear();
+            var w = Worker.Spawn(m, at, root);
             workers.Add(w);
+            ApplicantsChanged?.Invoke();
             Changed?.Invoke();
+            Notify($"{m.Name}을(를) 고용했어요 · 나머지 지원자는 떠났어요");
             return w;
         }
 
-        // 불러오기: 후보를 거치지 않고 바로 직원으로. 걸을 수 없는 자리면 입구에서 시작.
+        // [거절]: 지원자 모두 돌려보낸다
+        public void RejectAll()
+        {
+            if (applicants.Count == 0) return;
+            applicants.Clear();
+            ApplicantsChanged?.Invoke();
+            Notify("지원자를 모두 돌려보냈어요");
+        }
+
+        // 불러오기: 저장된 지원자
+        public void RestoreApplicants(IEnumerable<StaffMember> list)
+        {
+            applicants.Clear();
+            applicants.AddRange(list);
+            ApplicantsChanged?.Invoke();
+        }
+
+        // 불러오기: 바로 직원으로. 걸을 수 없는 자리면 입구에서 시작.
         public Worker Restore(StaffMember m, Vector3 at)
         {
             if (!GridNav.IsWalkable(at)) at = floor.EntranceWorld + Vector3.back;

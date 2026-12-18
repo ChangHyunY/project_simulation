@@ -4,17 +4,17 @@ namespace Yawha.Staff
     using System.Text;
     using UnityEngine;
 
-    // 직원 한 명의 데이터 (고용 후보도 같은 형태). 화면의 캡슐은 Worker가 맡는다.
+    // 직원 한 명의 데이터 (시작 직원·지원자도 같은 형태). 화면의 캡슐은 Worker가 맡는다.
+    // 급여는 없다 (기획서 근무와 성장).
     public sealed partial class StaffMember
     {
         private readonly int[] jobPriority = new int[Jobs.Count];
         private readonly int[] zonePriority = new int[2];
 
-        public StaffMember(string name, IEnumerable<Trait> traits, int wage, Color color)
+        public StaffMember(string name, IEnumerable<Trait> traits, Color color)
         {
             Name = name;
             Traits = new List<Trait>(traits);
-            Wage = wage;
             Color = color;
         }
 
@@ -26,8 +26,17 @@ namespace Yawha.Staff
             if (!string.IsNullOrWhiteSpace(name)) Name = name.Trim();
         }
         public IReadOnlyList<Trait> Traits { get; }
-        public int Wage { get; }                  // 일급, 하루가 끝날 때 지급
         public Color Color { get; }
+
+        // 직업: 직업 특성(연금술사, 약초꾼 …). 없으면 null.
+        public Trait JobTrait
+        {
+            get
+            {
+                foreach (var t in Traits) if (t.IsJob) return t;
+                return null;
+            }
+        }
 
         public int GetPriority(JobType t) => jobPriority[(int)t];
         public void SetPriority(JobType t, int p) => jobPriority[(int)t] = p;
@@ -44,10 +53,10 @@ namespace Yawha.Staff
         public bool Does(JobType t) =>
             jobPriority[(int)t] != Jobs.Off && zonePriority[(int)Jobs.Zone(t)] != Jobs.Off;
 
-        // 작업 속도 배율: 직군 + 모든 작업 + 실내·실외
+        // 작업 속도 배율: 숙련도 + 직업 + 모든 작업 + 실내·실외
         public float WorkSpeed(JobType t)
         {
-            float k = 1f;
+            float k = 1f + SkillSpeed(t);
             bool outdoor = Jobs.Zone(t) == WorkZone.Outdoor;
             foreach (var tr in Traits)
             {
@@ -88,7 +97,7 @@ namespace Yawha.Staff
             var sb = new StringBuilder();
             foreach (var tr in Traits)
             {
-                if (tr.Good != good) continue;
+                if (tr.Good != good || tr.IsJob) continue;
                 if (sb.Length > 0) sb.Append(", ");
                 sb.Append(tr.Name);
             }

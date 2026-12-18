@@ -226,13 +226,14 @@ namespace Yawha.UI
                 for (int i = 0; i < Skills.Length; i++)
                 {
                     float x = (i % 2) * 196, y = 140 + (i / 2) * 26;
-                    int v = SampleSkill(m, i);
+                    int v = m.GetSkill((JobType)i);
                     Label(body, Skills[i], 14, UiKit.Parch, x, y, 46, 22, TextAnchor.MiddleLeft);
                     for (int c = 0; c < 10; c++)
                         UiKit.Panel("C", body, c < v ? UiKit.Gold : UiKit.WoodDark, Line, 1f).rectTransform.At(x + 50 + c * 11, y + 5, 9, 12);
                     Label(body, v.ToString(), 14, Gold2, x + 162, y, 24, 22, TextAnchor.MiddleLeft, FontStyle.Bold);
                 }
-                Label(body, "숙련도는 예시 값이에요 · 직원 데이터 단계에서 실제 값으로 바꿔요", 11, Dim, 0, 300, W - 32, 20);
+                var job = m.JobTrait;
+                Label(body, $"직업 {(job != null ? job.Name : "없음")} · 합계 {m.TotalSkill}점 · 맡은 작업을 할수록 올라요", 11, Dim, 0, 300, W - 32, 20);
             }
             else if (tab == "stat")
             {
@@ -274,19 +275,19 @@ namespace Yawha.UI
                     else if (mm.Hunger >= StaffMember.Max) sb.Append($"<color=#ffb3a8>배고픔 한계 · {StaffMember.LimitMinutes - mm.HungerOver:0}분 더 버텨요</color>\n");
                     if (mm.FatigueLimit) sb.Append("<color=#ffb3a8>피곤 한계를 넘었어요 · 그 자리에서 잠들어요</color>\n");
                     else if (mm.Fatigue >= StaffMember.Max) sb.Append($"<color=#ffb3a8>피곤 한계 · {StaffMember.LimitMinutes - mm.FatigueOver:0}분 더 버텨요</color>\n");
-                    if (mm.Complained) sb.Append("<color=#ffb3a8>스트레스로 불만 중 · 자유 시간을 늘려 주세요</color>\n");
                     sb.Append($"실내 {Jobs.PriorityText(mm.GetZonePriority(WorkZone.Indoor))} / 실외 {Jobs.PriorityText(mm.GetZonePriority(WorkZone.Outdoor))} · 일정과 우선순위는 [직원] 창에서 바꿔요");
                     note.text = sb.ToString();
                 });
             }
             else
             {
-                Slot(body, "도구", null, "비어 있음", 0, 70);
+                var tool = worker.Member.Tool;
+                Slot(body, "도구", tool, tool != null ? tool.DisplayName : "비어 있음", 0, 70);
                 var fig = UiKit.Rect("Figure", body).At(130, 20, 128, 300);
                 Figure(fig, worker.Member.Color, 1f);
                 var bagIcon = Slot(body, "가방", null, "", 278, 70);
                 var bagName = Label(body, "", 13, UiKit.Light, 270, 200, 120, 40, TextAnchor.UpperCenter);
-                Label(body, "도구 칸은 직원 데이터 단계에서 채워요 · 가방은 지금 들고 있는 물건", 11, Dim, 0, 320, W - 32, 20);
+                Label(body, "도구 1칸 · 가방 1칸(지금 들고 있는 물건)", 11, Dim, 0, 320, W - 32, 20);
                 var icon = bagIcon.transform.GetChild(0).GetComponent<Image>();
                 var cnt = bagIcon.transform.GetChild(1).GetComponent<Text>();
                 refreshers.Add(() =>
@@ -299,18 +300,6 @@ namespace Yawha.UI
                     bagName.text = has ? it.DisplayName : "<color=#a8916b>비어 있음</color>";
                 });
             }
-        }
-
-        // 숙련도 예시 값: 이름으로 고정된 무작위 + 직군 작업 +3 (직원 데이터 단계에서 실제 값으로 바뀜)
-        private static int SampleSkill(StaffMember m, int i)
-        {
-            int h = 17;
-            foreach (char c in m.Name) h = h * 31 + c;
-            h = Mathf.Abs(h * 7 + i * 131);
-            int v = h % 4;
-            foreach (var t in m.Traits)
-                if (t.Job is JobType j && (int)j == i) v += 4;
-            return Mathf.Clamp(v, 0, 10);
         }
 
         private Image Slot(RectTransform parent, string label, ItemDef item, string name, float x, float y)

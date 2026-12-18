@@ -16,7 +16,8 @@ namespace Yawha.Staff
         public string Effect { get; }
         public bool Good { get; }
 
-        public JobType? Job { get; private set; }       // 직군 특성이면 해당 작업
+        public JobType? Job { get; private set; }       // 직업 특성이면 해당 작업
+        public bool IsJob => Job != null;               // 직업 (연금술사, 약초꾼 …)
         public float JobSpeed { get; private set; }     // 해당 작업 속도 +
         public float AllWork { get; private set; }      // 모든 작업 속도 +
         public float Move { get; private set; }         // 이동 속도 +
@@ -29,6 +30,8 @@ namespace Yawha.Staff
         public static readonly Dictionary<string, Trait> All = new();
         public static readonly List<Trait> GoodList = new();
         public static readonly List<Trait> BadList = new();
+        public static readonly List<Trait> JobList = new();      // 직업 9종
+        public static readonly List<Trait> PerkList = new();     // 직업이 아닌 좋은 특성
 
         static Trait()
         {
@@ -39,6 +42,8 @@ namespace Yawha.Staff
             Add(new Trait("짐꾼", "운반할 때 이동 속도 +20%", true) { Job = JobType.Haul, HaulMove = 0.2f });
             Add(new Trait("상인", "응대 속도 +25%", true) { Job = JobType.Serve, JobSpeed = 0.25f });
             Add(new Trait("약초꾼", "채집 시간 −20%, 약초 +2", true) { Job = JobType.Gather, GatherTime = -0.2f, GatherBonus = 2 });
+            Add(new Trait("농부", "재배 속도 +15%, 수확 +1", true) { Job = JobType.Grow, JobSpeed = 0.15f });
+            Add(new Trait("광부", "채광 속도 +15%", true) { Job = JobType.Mine, JobSpeed = 0.15f });
             Add(new Trait("빠른 발", "이동 속도 +15%", true) { Move = 0.15f });
             Add(new Trait("야외 체질", "실외 작업 효율 +20%", true) { Outdoor = 0.2f });
             Add(new Trait("실내파", "실내 작업 효율 +20%", true) { Indoor = 0.2f });
@@ -52,6 +57,7 @@ namespace Yawha.Staff
         {
             All[t.Name] = t;
             (t.Good ? GoodList : BadList).Add(t);
+            if (t.Good) (t.IsJob ? JobList : PerkList).Add(t);
         }
 
         public static Trait Get(string name) => All.TryGetValue(name, out var t) ? t : null;

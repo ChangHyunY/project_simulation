@@ -1,6 +1,7 @@
 namespace Yawha.UI
 {
     using UnityEngine;
+    using Yawha.Core;
     using Yawha.Customers;
     using Yawha.Staff;
 
@@ -9,7 +10,7 @@ namespace Yawha.UI
     {
         private void Start()
         {
-            var pay = FindFirstObjectByType<Payroll>();
+            var pay = FindFirstObjectByType<Bankruptcy>();
             if (pay != null) pay.BankruptNow += Show;
         }
 
@@ -27,7 +28,7 @@ namespace Yawha.UI
                 18, UiKit.Light, TextAnchor.UpperCenter);
             t.supportRichText = true;
             t.rectTransform.Fill(20, 24, 20, 80);
-            var b = UiKit.TextButton("Restart", card, "처음부터", 20, UiKit.Gold, UiKit.Ink, Payroll.Restart);
+            var b = UiKit.TextButton("Restart", card, "처음부터", 20, UiKit.Gold, UiKit.Ink, Bankruptcy.Restart);
             b.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 20), new Vector2(200, 48));
         }
     }

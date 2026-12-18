@@ -193,7 +193,7 @@ namespace Yawha.UI
                 if (what == "restart")
                 {
                     Show(false);
-                    Payroll.Restart();
+                    Bankruptcy.Restart();
                 }
                 else
                 {

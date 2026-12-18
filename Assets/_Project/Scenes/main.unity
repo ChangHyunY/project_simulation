@@ -1861,7 +1861,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 783c86d2d6e44b90a22d63d388f2d9d3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Staff.Payroll
+  m_EditorClassIdentifier: Assembly-CSharp::Yawha.Core.Bankruptcy
   subsidy: 500
   bankruptDays: 3
 --- !u!114 &1991458821

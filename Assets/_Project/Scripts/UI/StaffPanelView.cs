@@ -5,11 +5,11 @@ namespace Yawha.UI
     using UnityEngine.UI;
     using Yawha.Staff;
 
-    // 좌상단 [직원] 창: 우선순위 / 일정 / 고용 탭 (UI 화면 모음 "직원 · 우선순위 / 고용")
-    // 일정 탭은 욕구 단계에서 연다.
+    // 좌상단 [직원] 창: 우선순위 / 일정 탭 (UI 화면 모음 "직원 · 우선순위 / 일정").
+    // 고용 탭은 없다: 고용은 가게 입구 옆 지원자 무리의 ! 로 한다.
     public sealed class StaffPanelView : MonoBehaviour, IHudWindow
     {
-        private enum Tab { Priority, Schedule, Hire }
+        private enum Tab { Priority, Schedule }
 
         private static readonly Color Cell = new Color32(0xf3, 0xe6, 0xc8, 0xff);
         private static readonly Color ZoneCell = new Color32(0xe9, 0xd9, 0xb4, 0xff);
@@ -39,7 +39,7 @@ namespace Yawha.UI
             var head = UiKit.Rect("Head", panel).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0), new Vector2(1080, 56));
             UiKit.Label("Title", head, "직원", 26, UiKit.Light, TextAnchor.MiddleLeft, FontStyle.Bold).rectTransform.Fill(20, 0, 0, 0);
             float x = 140;
-            foreach (var (t, label) in new[] { (Tab.Priority, "우선순위"), (Tab.Schedule, "일정"), (Tab.Hire, "고용") })
+            foreach (var (t, label) in new[] { (Tab.Priority, "우선순위"), (Tab.Schedule, "일정") })
             {
                 var b = UiKit.TextButton(label, head, label, 17, UiKit.WoodDark, UiKit.Parch, () => SetTab(t));
                 b.GetComponent<RectTransform>().Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(x, 0), new Vector2(110, 38));
@@ -104,15 +104,11 @@ namespace Yawha.UI
             {
                 case Tab.Priority:
                     BuildPriority();
-                    footer.text = "먼저 실내·실외 중 높은 장소의 일, 그 안에서 높은 숫자의 작업, 같으면 왼쪽 작업부터 해요. x는 하지 않음 (실외 x = 실내 일만). 칸을 누르면 올라가고 우클릭하면 내려가요.\n연구는 연구대가 있고 연구를 시작해 두어야 일감이 생겨요. 정리는 청결 단계에서 생겨요.";
-                    break;
-                case Tab.Schedule:
-                    BuildSchedule();
-                    footer.text = "일정은 직원마다 24칸이에요. 일과 시간에만 우선순위 작업을 하고, 식사·자유·수면 시간에는 욕구를 채워요. 칸을 누르면 일과 → 식사 → 자유 → 수면 순으로, 우클릭은 반대로 바뀌어요.";
+                    footer.text = "먼저 실내·실외 중 높은 장소의 일, 그 안에서 높은 숫자의 작업, 같으면 왼쪽 작업부터 해요. x는 하지 않음 (실외 x = 실내 일만). 칸을 누르면 올라가고 우클릭하면 내려가요.\n연구는 연구대가 있고 연구를 시작해 두어야 일감이 생겨요. 정리는 청결 단계, 재배·채광은 밭·광산이 생기면 일감이 생겨요.";
                     break;
                 default:
-                    BuildHire();
-                    footer.text = "직군은 좋은 특성으로 붙어요(연금술사=조제, 정제사=정제, 학자=연구, 요리사=조리, 짐꾼=운반, 약초꾼=채집, 상인=응대). 모든 직원이 모든 일을 할 수 있어요. 후보는 06·14·22시에 바뀌어요.";
+                    BuildSchedule();
+                    footer.text = "일정은 직원마다 24칸이에요. 일과 시간에만 우선순위 작업을 하고, 식사·자유·수면 시간에는 욕구를 채워요. 칸을 누르면 일과 → 식사 → 자유 → 수면 순으로, 우클릭은 반대로 바뀌어요.";
                     break;
             }
         }
@@ -245,7 +241,7 @@ namespace Yawha.UI
             "<b><color=#e0b04a>수면</color></b>  침대가 있으면 침대에서 자요. 없으면 그 자리에서 바로 잠들고, 대신 2시간 더 자요.",
             "<b><color=#e0b04a>식사</color></b>  창고에 음식이 있어야 먹을 수 있어요. 식탁이 없으면 음식을 든 자리에서 먹고, 기본값의 80%만 회복해요.",
             "<b><color=#e0b04a>자유</color></b>  오락 가구가 1순위예요. 없으면 의자나 침대에서 쉬거나 돌아다녀요. 이 시간 동안 스트레스가 줄어요.",
-            "<b><color=#e0b04a>한계</color></b>  배고픔이나 피곤이 최대여도 1시간은 더 버텨요. 그 뒤 피곤하면 그 자리에서 잠들고, 배고프면 식사하러 가요. 스트레스가 최대면 불만을 표시하고, 하루 안에 풀지 않으면 떠나요.",
+            "<b><color=#e0b04a>한계</color></b>  배고픔이나 피곤이 최대여도 1시간은 더 버텨요. 그 뒤 피곤하면 그 자리에서 잠들고, 배고프면 식사하러 가요. 스트레스가 쌓이면 실수가 늘고 물약 품질이 떨어지지만, 직원이 떠나지는 않아요.",
         };
 
         private void BuildSchedule()
@@ -309,42 +305,6 @@ namespace Yawha.UI
             foreach (var r in rules) legend.Append(r).Append('\n');
             var lt = UiKit.Label("Rules", body, legend.ToString(), 14, UiKit.Parch, TextAnchor.UpperLeft);
             lt.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(6, y - 8), new Vector2(1030, 200));
-        }
-
-        // ---- 고용 ----
-
-        private void BuildHire()
-        {
-            var sm = StaffManager.Instance;
-            if (sm == null) return;
-            var row = UiKit.Rect("Cands", body);
-            row.Fill();
-            float x = 0;
-            foreach (var c in sm.Candidates)
-            {
-                var card = UiKit.Panel("Cand_" + c.Name, row, UiKit.Parch, UiKit.Edge).rectTransform
-                    .Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -10), new Vector2(330, 330));
-                x += 346;
-                UiKit.Label("Name", card, c.Name, 24, UiKit.Ink, TextAnchor.UpperLeft, FontStyle.Bold)
-                    .rectTransform.Fill(16, 12, 16, 280);
-                var sb = new System.Text.StringBuilder();
-                foreach (var t in c.Traits)
-                    sb.Append(t.Good ? "<color=#3f7d4a>＋ " : "<color=#b5432f>－ ").Append("<b>").Append(t.Name).Append("</b></color> · ")
-                      .Append(t.Effect).Append('\n');
-                var traits = UiKit.Label("Traits", card, sb.ToString(), 15, UiKit.Ink, TextAnchor.UpperLeft);
-                traits.supportRichText = true;
-                traits.rectTransform.Fill(16, 56, 16, 110);
-                UiKit.Label("Wage", card, $"일급 {c.Wage}G (하루가 끝날 때 지급)", 15, UiKit.InkSoft, TextAnchor.MiddleLeft)
-                    .rectTransform.Fill(16, 230, 16, 66);
-                var hire = UiKit.TextButton("Hire", card, "고용하기", 18, UiKit.Gold, UiKit.Ink, () =>
-                {
-                    sm.Hire(c);
-                    ToastView.Show($"{c.Name}을(를) 고용했어요 · 일급 {c.Wage}G");
-                });
-                hire.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(200, 44));
-            }
-            if (sm.Candidates.Count == 0)
-                UiKit.Label("None", row, "지금은 후보가 없어요. 06·14·22시에 새 후보가 와요.", 18, UiKit.Parch, TextAnchor.MiddleCenter).rectTransform.Fill();
         }
     }
 }

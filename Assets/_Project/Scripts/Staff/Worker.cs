@@ -87,7 +87,9 @@ namespace Yawha.Staff
             if (paused) return;
 
             Member.TickNeeds(Current != null ? Current.Mode : NeedMode.Idle, tm.DeltaMinutes);
-            if (CheckLimits()) return;   // 스트레스로 퇴사
+            CheckLimits();
+            if (Current != null && Current.Type is JobType jt && Member.AddSkillXp(jt, tm.DeltaMinutes))
+                StaffManager.Instance?.Notify($"{Member.Name}의 {Jobs.Name(jt)} 숙련도가 {Member.GetSkill(jt)}(으)로 올랐어요");
 
             if (Current == null)
             {
@@ -108,27 +110,13 @@ namespace Yawha.Staff
             Step();
         }
 
-        // 피곤·배고픔이 한계를 1시간 넘기면 하던 작업을 멈춘다. 스트레스가 최대면 불만, 하루 지나면 퇴사.
-        private bool CheckLimits()
+        // 피곤·배고픔이 한계를 1시간 넘기면 하던 작업을 멈춘다.
+        private void CheckLimits()
         {
             var m = Member;
-            if (Current != null && Current.IsWork)
-            {
-                if (m.FatigueLimit || (m.HungerLimit && EatJob.FoodAvailable(ProductionManager.Instance)))
-                    CancelJob();
-            }
-            if (m.Stress >= StaffMember.Max && !m.Complained)
-            {
-                m.Complained = true;
-                StaffManager.Instance?.Notify($"{m.Name}이(가) 스트레스로 불만을 표시해요 · 하루 안에 풀어 주지 않으면 떠나요");
-            }
-            if (m.StressMaxed >= StaffMember.StressQuitMinutes && StaffManager.Instance != null)
-            {
-                StaffManager.Instance.Notify($"{m.Name}이(가) 스트레스를 견디지 못하고 떠났어요");
-                StaffManager.Instance.Fire(this);
-                return true;
-            }
-            return false;
+            if (Current == null || !Current.IsWork) return;
+            if (m.FatigueLimit || (m.HungerLimit && EatJob.FoodAvailable(ProductionManager.Instance)))
+                CancelJob();
         }
 
         // 자는 동안 캡슐을 눕힌다 (모델이 생기면 애니메이션으로 바꾼다)

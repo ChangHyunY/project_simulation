@@ -97,7 +97,7 @@ namespace Yawha.Save
         {
             var tm = TimeManager.Instance;
             if (!autoSave || Loading || tm == null || tm.TotalMinutes == 0) return;
-            var pay = FindFirstObjectByType<Payroll>();
+            var pay = FindFirstObjectByType<Bankruptcy>();
             if (pay != null && pay.Bankrupt) return;
             Save(AutoSlot, quiet: true);
         }
@@ -198,7 +198,7 @@ namespace Yawha.Save
             var sm = StaffManager.Instance;
             var cm = CustomerManager.Instance;
             var rm = ResearchManager.Instance;
-            var pay = FindFirstObjectByType<Payroll>();
+            var pay = FindFirstObjectByType<Bankruptcy>();
             var wallet = Wallet.Instance;
             var floor = FindFirstObjectByType<ShopFloor>();
 
@@ -244,39 +244,19 @@ namespace Yawha.Save
             {
                 foreach (var w in sm.Workers)
                 {
-                    var m = w.Member;
                     var p = w.Hidden && floor != null ? floor.EntranceWorld + Vector3.back : w.transform.position;
-                    var s = new StaffSave
-                    {
-                        name = m.Name,
-                        wage = m.Wage,
-                        color = ColorUtility.ToHtmlStringRGB(m.Color),
-                        x = p.x,
-                        z = p.z,
-                        jobs = new int[Jobs.Count],
-                        zones = new int[2],
-                        schedule = new int[24],
-                        hunger = m.Hunger,
-                        fatigue = m.Fatigue,
-                        stress = m.Stress,
-                        hungerOver = m.HungerOver,
-                        fatigueOver = m.FatigueOver,
-                        stressMaxed = m.StressMaxed,
-                        complained = m.Complained,
-                    };
-                    foreach (var t in m.Traits) s.traits.Add(t.Name);
-                    for (int i = 0; i < Jobs.Count; i++) s.jobs[i] = m.GetPriority((JobType)i);
-                    for (int i = 0; i < 2; i++) s.zones[i] = m.GetZonePriority((WorkZone)i);
-                    for (int h = 0; h < 24; h++) s.schedule[h] = (int)m.BlockAt(h);
+                    var s = ToSave(w.Member);
+                    s.x = p.x;
+                    s.z = p.z;
                     d.staff.Add(s);
                 }
+                foreach (var m in sm.Applicants) d.applicants.Add(ToSave(m));
             }
 
             if (cm != null)
             {
                 d.customers.sales = cm.SalesCount;
                 d.customers.revenue = cm.Revenue;
-                d.customers.nightOpen = cm.NightOpen;
                 foreach (var r in cm.Roster)
                     d.customers.residents.Add(new ResidentSave { name = r.Name, satisfied = r.Satisfied, found = r.Found, visits = r.Visits });
             }
@@ -318,7 +298,7 @@ namespace Yawha.Save
             var sm = StaffManager.Instance;
             var cm = CustomerManager.Instance;
             var rm = ResearchManager.Instance;
-            var pay = FindFirstObjectByType<Payroll>();
+            var pay = FindFirstObjectByType<Bankruptcy>();
 
             var facilityById = new Dictionary<string, FacilityDef>();
             foreach (var f in facilityDefs) if (f != null && !string.IsNullOrEmpty(f.Id)) facilityById[f.Id] = f;
@@ -369,27 +349,64 @@ namespace Yawha.Save
                     r.Visits = src.visits;
                     r.InShop = false;
                 }
-                cm.Restore(d.customers.sales, d.customers.revenue, d.customers.nightOpen);
+                cm.Restore(d.customers.sales, d.customers.revenue);
             }
 
             if (sm != null)
             {
-                foreach (var s in d.staff)
-                {
-                    var traits = new List<Trait>();
-                    foreach (var n in s.traits) { var t = Trait.Get(n); if (t != null) traits.Add(t); }
-                    var color = ColorUtility.TryParseHtmlString("#" + s.color, out var c) ? c : Color.gray;
-                    var m = new StaffMember(s.name, traits, s.wage, color);
-                    if (s.jobs != null) for (int i = 0; i < Jobs.Count && i < s.jobs.Length; i++) m.SetPriority((JobType)i, s.jobs[i]);
-                    if (s.zones != null) for (int i = 0; i < 2 && i < s.zones.Length; i++) m.SetZonePriority((WorkZone)i, s.zones[i]);
-                    if (s.schedule != null) for (int h = 0; h < 24 && h < s.schedule.Length; h++) m.SetBlock(h, (Block)s.schedule[h]);
-                    m.RestoreNeeds(s.hunger, s.fatigue, s.stress, s.hungerOver, s.fatigueOver, s.stressMaxed, s.complained);
-                    sm.Restore(m, new Vector3(s.x, 0f, s.z));
-                }
+                foreach (var s in d.staff) sm.Restore(FromSave(s, itemById), new Vector3(s.x, 0f, s.z));
+                var apps = new List<StaffMember>();
+                foreach (var s in d.applicants) apps.Add(FromSave(s, itemById));
+                sm.RestoreApplicants(apps);
             }
 
             if (TimeManager.Instance != null) TimeManager.Instance.Restore(d.minutes, d.speed);
             if (Wallet.Instance != null) Wallet.Instance.SetGold(d.gold);
+        }
+
+        private static StaffSave ToSave(StaffMember m)
+        {
+            var s = new StaffSave
+            {
+                name = m.Name,
+                color = ColorUtility.ToHtmlStringRGB(m.Color),
+                jobs = new int[Jobs.Count],
+                zones = new int[2],
+                schedule = new int[24],
+                hunger = m.Hunger,
+                fatigue = m.Fatigue,
+                stress = m.Stress,
+                hungerOver = m.HungerOver,
+                fatigueOver = m.FatigueOver,
+                skills = new int[Jobs.Count],
+                skillXp = new float[Jobs.Count],
+                tool = m.Tool != null && !string.IsNullOrEmpty(m.Tool.Id) ? m.Tool.Id : null,
+            };
+            foreach (var t in m.Traits) s.traits.Add(t.Name);
+            for (int i = 0; i < Jobs.Count; i++)
+            {
+                s.jobs[i] = m.GetPriority((JobType)i);
+                s.skills[i] = m.GetSkill((JobType)i);
+                s.skillXp[i] = m.GetSkillXp((JobType)i);
+            }
+            for (int i = 0; i < 2; i++) s.zones[i] = m.GetZonePriority((WorkZone)i);
+            for (int h = 0; h < 24; h++) s.schedule[h] = (int)m.BlockAt(h);
+            return s;
+        }
+
+        private static StaffMember FromSave(StaffSave s, Dictionary<string, ItemDef> itemById)
+        {
+            var traits = new List<Trait>();
+            foreach (var n in s.traits) { var t = Trait.Get(n); if (t != null) traits.Add(t); }
+            var color = ColorUtility.TryParseHtmlString("#" + s.color, out var c) ? c : Color.gray;
+            var m = new StaffMember(s.name, traits, color);
+            if (s.jobs != null) for (int i = 0; i < Jobs.Count && i < s.jobs.Length; i++) m.SetPriority((JobType)i, s.jobs[i]);
+            if (s.zones != null) for (int i = 0; i < 2 && i < s.zones.Length; i++) m.SetZonePriority((WorkZone)i, s.zones[i]);
+            if (s.schedule != null) for (int h = 0; h < 24 && h < s.schedule.Length; h++) m.SetBlock(h, (Block)s.schedule[h]);
+            m.RestoreNeeds(s.hunger, s.fatigue, s.stress, s.hungerOver, s.fatigueOver);
+            m.RestoreSkills(s.skills, s.skillXp);
+            if (s.tool != null && itemById.TryGetValue(s.tool, out var tool)) m.Tool = tool;
+            return m;
         }
 
         private static void Fill(Inventory inv, List<ItemSave> list, Dictionary<string, ItemDef> items)

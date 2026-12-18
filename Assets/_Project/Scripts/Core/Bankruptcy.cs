@@ -1,13 +1,15 @@
-namespace Yawha.Staff
+namespace Yawha.Core
 {
     using System;
     using UnityEngine;
     using UnityEngine.SceneManagement;
-    using Yawha.Core;
+    using Yawha.Staff;
 
-    // 하루가 끝날 때(06:00) 일급을 내고, 돈이 모자라면 지원금(최초 1회) → 직원 퇴사 → 3일 마이너스면 파산 (기획서 경제).
-    // 지원금 액수와 대출은 밸런싱 전이라 임시 값 / 미구현.
-    public sealed class Payroll : MonoBehaviour
+    // 지원금과 파산 (기획서 경제). 직원 급여는 없다.
+    // 하루가 끝날 때(06:00) 잔고가 마이너스면 지원금(최초 1회), 마이너스로 3일이 지나면 파산.
+    // 지원금 액수는 밸런싱 전이라 임시 값.
+    // (예전 Bankruptcy. .meta를 그대로 옮겨서 씬의 컴포넌트 연결은 유지된다.)
+    public sealed class Bankruptcy : MonoBehaviour
     {
         [SerializeField] private int subsidy = 500;
         [SerializeField] private int bankruptDays = 3;
@@ -15,7 +17,6 @@ namespace Yawha.Staff
         private bool subsidyUsed;
 
         public int NegativeDays { get; private set; }
-        public int LastWages { get; private set; }
         public bool Bankrupt { get; private set; }
 
         public bool SubsidyUsed => subsidyUsed;
@@ -44,31 +45,13 @@ namespace Yawha.Staff
         {
             if (day <= 0 || Bankrupt) return;      // 게임 시작 06:00은 건너뛴다
             var wallet = Wallet.Instance;
-            var sm = StaffManager.Instance;
-            if (wallet == null || sm == null) return;
+            if (wallet == null) return;
 
-            int wages = sm.TotalWage;
-            LastWages = wages;
-            if (wages > 0)
+            if (wallet.Gold < 0 && !subsidyUsed)
             {
-                wallet.Charge(wages);
-                Notice?.Invoke($"{day}일차 끝 · 일급 {wages}G 지급");
-            }
-
-            if (wallet.Gold < 0)
-            {
-                if (!subsidyUsed)
-                {
-                    subsidyUsed = true;
-                    wallet.Add(subsidy);
-                    Notice?.Invoke($"돈이 모자라 지원금 {subsidy}G를 받았어요 (한 번만)");
-                }
-                else if (sm.Workers.Count > 0)
-                {
-                    var w = sm.Workers[UnityEngine.Random.Range(0, sm.Workers.Count)];
-                    Notice?.Invoke($"일급이 밀려서 {w.Member.Name}이(가) 떠났어요");
-                    sm.Fire(w);
-                }
+                subsidyUsed = true;
+                wallet.Add(subsidy);
+                Notice?.Invoke($"돈이 모자라 지원금 {subsidy}G를 받았어요 (한 번만)");
             }
 
             NegativeDays = wallet.Gold < 0 ? NegativeDays + 1 : 0;
