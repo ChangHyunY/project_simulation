@@ -72,7 +72,7 @@ namespace Yawha.Research
             if (!paid.Contains(n.Id) && n.Cost > 0)
             {
                 var wallet = Wallet.Instance;
-                if (wallet != null && !wallet.TrySpend(n.Cost, Ledger.Research)) { why = $"골드가 모자라요 ({n.Cost}G 필요)."; return false; }
+                if (wallet != null && !wallet.TrySpend(n.Cost)) { why = $"골드가 모자라요 ({n.Cost}G 필요)."; return false; }
             }
             paid.Add(n.Id);
             Current = n;
