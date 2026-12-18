@@ -37,32 +37,11 @@ namespace Yawha.Staff
         public int BerryCount => berryCount;
         public float GatherMinutes => gatherMinutes;
         public Vector3 TrailEnd => floor.Grid.CellToWorldCenter(trailEnd);
-        public int TotalWage
-        {
-            get
-            {
-                int n = 0;
-                foreach (var w in workers) n += w.Member.DailyWage;
-                return n;
-            }
-        }
 
         public event Action Changed;            // 직원·후보 목록이 바뀌면
-        public event Action<string> Notice;     // 알림 (불만, 퇴사)
+        public event Action<string> Notice;     // 알림 (숙련도, 고용)
 
         public void Notify(string text) => Notice?.Invoke(text);
-
-        private static readonly string[] namePool =
-        {
-            "엘린", "브람", "노아", "세라", "모라", "한나", "테오", "릴리", "벤", "아다", "오스카", "미라",
-            "펠릭스", "니나", "토비", "유나", "레오", "소피", "막스", "로자",
-        };
-
-        private static readonly Color[] colors =
-        {
-            new Color32(0x4a, 0x3a, 0x8a, 0xff), new Color32(0x3a, 0x6a, 0x5a, 0xff), new Color32(0x5a, 0x7a, 0x3a, 0xff),
-            new Color32(0xa0, 0x5a, 0x4a, 0xff), new Color32(0x8a, 0x5a, 0x3a, 0xff), new Color32(0x6a, 0x4a, 0x3a, 0xff),
-        };
 
         private void Awake()
         {
@@ -95,33 +74,17 @@ namespace Yawha.Staff
         public void RefreshCandidates()
         {
             candidates.Clear();
-            var jobTraits = new List<Trait>();
-            foreach (var t in Trait.GoodList) if (t.Job != null) jobTraits.Add(t);
-            var others = new List<Trait>();
-            foreach (var t in Trait.GoodList) if (t.Job == null) others.Add(t);
-
-            for (int i = 0; i < 3; i++)
-            {
-                var traits = new List<Trait> { jobTraits[UnityEngine.Random.Range(0, jobTraits.Count)] };
-                if (UnityEngine.Random.value < 0.5f) traits.Add(others[UnityEngine.Random.Range(0, others.Count)]);
-                if (UnityEngine.Random.value < 0.5f) traits.Add(Trait.BadList[UnityEngine.Random.Range(0, Trait.BadList.Count)]);
-                int good = 0, bad = 0;
-                foreach (var t in traits) { if (t.Good) good++; else bad++; }
-                int wage = 30 + good * 10 - bad * 5 + UnityEngine.Random.Range(0, 3) * 5;
-                candidates.Add(new StaffMember(PickName(), traits, wage, colors[UnityEngine.Random.Range(0, colors.Length)]));
-            }
+            for (int i = 0; i < 3; i++) candidates.Add(StaffFactory.Roll(null, UsedNames()));
             Changed?.Invoke();
         }
 
-        // 지금 직원·후보와 겹치지 않는 이름
-        private string PickName()
+        // 지금 직원·후보의 이름
+        private HashSet<string> UsedNames()
         {
             var used = new HashSet<string>();
             foreach (var w in workers) used.Add(w.Member.Name);
             foreach (var c in candidates) used.Add(c.Name);
-            var free = new List<string>();
-            foreach (var n in namePool) if (!used.Contains(n)) free.Add(n);
-            return free.Count > 0 ? free[UnityEngine.Random.Range(0, free.Count)] : $"직원{used.Count + 1}";
+            return used;
         }
 
         public Worker Hire(StaffMember m)

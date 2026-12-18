@@ -7,7 +7,6 @@ namespace Yawha.Staff
     {
         public const float Max = 100f;
         public const float LimitMinutes = 60f;          // 최대치에서 1시간은 버틴다
-        public const float StressQuitMinutes = 24 * 60f; // 불만 뒤 하루 안에 풀지 않으면 퇴사
         public const int DefaultWorkHours = 10;
 
         private readonly Block[] schedule = DefaultSchedule();
@@ -17,19 +16,15 @@ namespace Yawha.Staff
         public float Stress { get; set; } = 10f;
         public float HungerOver { get; private set; }     // 최대치로 지낸 게임 분
         public float FatigueOver { get; private set; }
-        public float StressMaxed { get; private set; }
-        public bool Complained { get; set; }
 
         // 불러오기
-        public void RestoreNeeds(float hunger, float fatigue, float stress, float hungerOver, float fatigueOver, float stressMaxed, bool complained)
+        public void RestoreNeeds(float hunger, float fatigue, float stress, float hungerOver, float fatigueOver)
         {
             Hunger = hunger;
             Fatigue = fatigue;
             Stress = stress;
             HungerOver = hungerOver;
             FatigueOver = fatigueOver;
-            StressMaxed = stressMaxed;
-            Complained = complained;
         }
 
         public static Block[] DefaultSchedule()
@@ -58,9 +53,6 @@ namespace Yawha.Staff
                 return n;
             }
         }
-
-        // 월급은 일과 시간에 비례하는 시급: 기본 일정(일과 10시간) 기준 일급
-        public int DailyWage => Mathf.RoundToInt(Wage * WorkHours / (float)DefaultWorkHours);
 
         public bool HungerLimit => HungerOver >= LimitMinutes;
         public bool FatigueLimit => FatigueOver >= LimitMinutes;
@@ -93,8 +85,7 @@ namespace Yawha.Staff
 
             HungerOver = Hunger >= Max ? HungerOver + minutes : 0f;
             FatigueOver = Fatigue >= Max ? FatigueOver + minutes : 0f;
-            if (Stress >= Max) StressMaxed += minutes;
-            else if (Stress < 80f) { StressMaxed = 0f; Complained = false; }
+            // 스트레스는 최대여도 퇴사·불만 없음 (기획서 직원 부정 상태): 효과만 준다.
         }
 
         // 욕구 효과 (UI 화면 모음 NEFF)

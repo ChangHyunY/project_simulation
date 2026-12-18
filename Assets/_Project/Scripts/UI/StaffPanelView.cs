@@ -104,7 +104,7 @@ namespace Yawha.UI
             {
                 case Tab.Priority:
                     BuildPriority();
-                    footer.text = "먼저 실내·실외 중 높은 장소의 일, 그 안에서 높은 숫자의 작업, 같으면 왼쪽 작업부터 해요. x는 하지 않음 (실외 x = 실내 일만). 칸을 누르면 올라가고 우클릭하면 내려가요.\n연구는 연구대가 있고 연구를 시작해 두어야 일감이 생겨요. 정리는 청결 단계에서 생겨요.";
+                    footer.text = "먼저 실내·실외 중 높은 장소의 일, 그 안에서 높은 숫자의 작업, 같으면 왼쪽 작업부터 해요. x는 하지 않음 (실외 x = 실내 일만). 칸을 누르면 올라가고 우클릭하면 내려가요.\n연구는 연구대가 있고 연구를 시작해 두어야 일감이 생겨요. 정리는 청결 단계, 재배·채광은 밭·광산이 생기면 일감이 생겨요.";
                     break;
                 case Tab.Schedule:
                     BuildSchedule();
@@ -245,7 +245,7 @@ namespace Yawha.UI
             "<b><color=#e0b04a>수면</color></b>  침대가 있으면 침대에서 자요. 없으면 그 자리에서 바로 잠들고, 대신 2시간 더 자요.",
             "<b><color=#e0b04a>식사</color></b>  창고에 음식이 있어야 먹을 수 있어요. 식탁이 없으면 음식을 든 자리에서 먹고, 기본값의 80%만 회복해요.",
             "<b><color=#e0b04a>자유</color></b>  오락 가구가 1순위예요. 없으면 의자나 침대에서 쉬거나 돌아다녀요. 이 시간 동안 스트레스가 줄어요.",
-            "<b><color=#e0b04a>한계</color></b>  배고픔이나 피곤이 최대여도 1시간은 더 버텨요. 그 뒤 피곤하면 그 자리에서 잠들고, 배고프면 식사하러 가요. 스트레스가 최대면 불만을 표시하고, 하루 안에 풀지 않으면 떠나요.",
+            "<b><color=#e0b04a>한계</color></b>  배고픔이나 피곤이 최대여도 1시간은 더 버텨요. 그 뒤 피곤하면 그 자리에서 잠들고, 배고프면 식사하러 가요. 스트레스가 쌓이면 실수가 늘고 물약 품질이 떨어지지만, 직원이 떠나지는 않아요.",
         };
 
         private void BuildSchedule()
@@ -334,12 +334,12 @@ namespace Yawha.UI
                 var traits = UiKit.Label("Traits", card, sb.ToString(), 15, UiKit.Ink, TextAnchor.UpperLeft);
                 traits.supportRichText = true;
                 traits.rectTransform.Fill(16, 56, 16, 110);
-                UiKit.Label("Wage", card, $"일급 {c.Wage}G (하루가 끝날 때 지급)", 15, UiKit.InkSoft, TextAnchor.MiddleLeft)
+                UiKit.Label("Skill", card, $"숙련도 합계 {c.TotalSkill}점", 15, UiKit.InkSoft, TextAnchor.MiddleLeft)
                     .rectTransform.Fill(16, 230, 16, 66);
                 var hire = UiKit.TextButton("Hire", card, "고용하기", 18, UiKit.Gold, UiKit.Ink, () =>
                 {
                     sm.Hire(c);
-                    ToastView.Show($"{c.Name}을(를) 고용했어요 · 일급 {c.Wage}G");
+                    ToastView.Show($"{c.Name}을(를) 고용했어요");
                 });
                 hire.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(200, 44));
             }

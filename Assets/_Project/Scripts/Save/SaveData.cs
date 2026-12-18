@@ -69,14 +69,15 @@ namespace Yawha.Save
     {
         public string name;
         public List<string> traits = new();
-        public int wage;
         public string color;            // RRGGBB
         public float x, z;
         public int[] jobs;              // JobType 순서
         public int[] zones;             // 실내, 실외
         public int[] schedule;          // 24칸 Block
-        public float hunger, fatigue, stress, hungerOver, fatigueOver, stressMaxed;
-        public bool complained;
+        public float hunger, fatigue, stress, hungerOver, fatigueOver;
+        public int[] skills;            // JobType 순서, 0~10
+        public float[] skillXp;         // 다음 단계까지 쌓인 게임 분
+        public string tool;             // 도구 칸 아이템 id (없으면 null)
     }
 
     public sealed class CustomerSave

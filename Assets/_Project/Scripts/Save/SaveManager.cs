@@ -97,7 +97,7 @@ namespace Yawha.Save
         {
             var tm = TimeManager.Instance;
             if (!autoSave || Loading || tm == null || tm.TotalMinutes == 0) return;
-            var pay = FindFirstObjectByType<Payroll>();
+            var pay = FindFirstObjectByType<Bankruptcy>();
             if (pay != null && pay.Bankrupt) return;
             Save(AutoSlot, quiet: true);
         }
@@ -198,7 +198,7 @@ namespace Yawha.Save
             var sm = StaffManager.Instance;
             var cm = CustomerManager.Instance;
             var rm = ResearchManager.Instance;
-            var pay = FindFirstObjectByType<Payroll>();
+            var pay = FindFirstObjectByType<Bankruptcy>();
             var wallet = Wallet.Instance;
             var floor = FindFirstObjectByType<ShopFloor>();
 
@@ -249,7 +249,6 @@ namespace Yawha.Save
                     var s = new StaffSave
                     {
                         name = m.Name,
-                        wage = m.Wage,
                         color = ColorUtility.ToHtmlStringRGB(m.Color),
                         x = p.x,
                         z = p.z,
@@ -261,11 +260,17 @@ namespace Yawha.Save
                         stress = m.Stress,
                         hungerOver = m.HungerOver,
                         fatigueOver = m.FatigueOver,
-                        stressMaxed = m.StressMaxed,
-                        complained = m.Complained,
+                        skills = new int[Jobs.Count],
+                        skillXp = new float[Jobs.Count],
+                        tool = m.Tool != null && !string.IsNullOrEmpty(m.Tool.Id) ? m.Tool.Id : null,
                     };
                     foreach (var t in m.Traits) s.traits.Add(t.Name);
-                    for (int i = 0; i < Jobs.Count; i++) s.jobs[i] = m.GetPriority((JobType)i);
+                    for (int i = 0; i < Jobs.Count; i++)
+                    {
+                        s.jobs[i] = m.GetPriority((JobType)i);
+                        s.skills[i] = m.GetSkill((JobType)i);
+                        s.skillXp[i] = m.GetSkillXp((JobType)i);
+                    }
                     for (int i = 0; i < 2; i++) s.zones[i] = m.GetZonePriority((WorkZone)i);
                     for (int h = 0; h < 24; h++) s.schedule[h] = (int)m.BlockAt(h);
                     d.staff.Add(s);
@@ -318,7 +323,7 @@ namespace Yawha.Save
             var sm = StaffManager.Instance;
             var cm = CustomerManager.Instance;
             var rm = ResearchManager.Instance;
-            var pay = FindFirstObjectByType<Payroll>();
+            var pay = FindFirstObjectByType<Bankruptcy>();
 
             var facilityById = new Dictionary<string, FacilityDef>();
             foreach (var f in facilityDefs) if (f != null && !string.IsNullOrEmpty(f.Id)) facilityById[f.Id] = f;
@@ -379,11 +384,13 @@ namespace Yawha.Save
                     var traits = new List<Trait>();
                     foreach (var n in s.traits) { var t = Trait.Get(n); if (t != null) traits.Add(t); }
                     var color = ColorUtility.TryParseHtmlString("#" + s.color, out var c) ? c : Color.gray;
-                    var m = new StaffMember(s.name, traits, s.wage, color);
+                    var m = new StaffMember(s.name, traits, color);
                     if (s.jobs != null) for (int i = 0; i < Jobs.Count && i < s.jobs.Length; i++) m.SetPriority((JobType)i, s.jobs[i]);
                     if (s.zones != null) for (int i = 0; i < 2 && i < s.zones.Length; i++) m.SetZonePriority((WorkZone)i, s.zones[i]);
                     if (s.schedule != null) for (int h = 0; h < 24 && h < s.schedule.Length; h++) m.SetBlock(h, (Block)s.schedule[h]);
-                    m.RestoreNeeds(s.hunger, s.fatigue, s.stress, s.hungerOver, s.fatigueOver, s.stressMaxed, s.complained);
+                    m.RestoreNeeds(s.hunger, s.fatigue, s.stress, s.hungerOver, s.fatigueOver);
+                    m.RestoreSkills(s.skills, s.skillXp);
+                    if (s.tool != null && itemById.TryGetValue(s.tool, out var tool)) m.Tool = tool;
                     sm.Restore(m, new Vector3(s.x, 0f, s.z));
                 }
             }

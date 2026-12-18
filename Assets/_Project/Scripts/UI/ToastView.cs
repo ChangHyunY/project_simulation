@@ -105,7 +105,7 @@ namespace Yawha.UI
 
         private void Start()
         {
-            var pay = FindFirstObjectByType<Payroll>();
+            var pay = FindFirstObjectByType<Bankruptcy>();
             if (pay != null) pay.Notice += t => Push(t, LogKind.Money);
             if (StaffManager.Instance != null) StaffManager.Instance.Notice += t => Push(t, LogKind.Staff);
             var pm = ProductionManager.Instance;
