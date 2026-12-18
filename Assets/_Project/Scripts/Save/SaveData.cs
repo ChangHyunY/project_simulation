@@ -3,7 +3,7 @@ namespace Yawha.Save
     using System.Collections.Generic;
 
     // 세이브 파일 한 개 (Newtonsoft JSON). 정의 데이터는 문자열 id로만 가리킨다 (기술 구성서 세이브).
-    // 저장하지 않는 것: 손님, 직원이 하던 일·들고 있던 물건, 작업 예약, 고용 후보, 만들던 중인 진행도.
+    // 저장하지 않는 것: 손님, 직원이 하던 일·들고 있던 물건, 작업 예약, 만들던 중인 진행도.
     public sealed class SaveFile
     {
         public const int CurrentVersion = 1;
@@ -20,6 +20,7 @@ namespace Yawha.Save
 
         public List<FacilitySave> facilities = new();
         public List<StaffSave> staff = new();
+        public List<StaffSave> applicants = new();      // 이번 주 지원자 (위치 없음). 새로고침 방지로 저장한다.
         public CustomerSave customers = new();
         public ResearchSave research = new();
     }
