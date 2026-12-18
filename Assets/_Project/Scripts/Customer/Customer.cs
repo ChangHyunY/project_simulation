@@ -61,7 +61,6 @@ namespace Yawha.Customers
         public static Customer Spawn(CustomerManager owner, Resident r, ItemDef wanted, Station counter,
                                      IReadOnlyList<Vector3> arrive, IReadOnlyList<Vector3> leave, Transform parent)
         {
-            var info = Resident.TypeInfo(r.Type);
             var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             go.name = $"Customer_{r.Name}";
             go.transform.SetParent(parent, false);
@@ -84,9 +83,7 @@ namespace Yawha.Customers
             c.leaveRoute = new List<Vector3>(leave);
             c.leaveRoute.RemoveAt(0);
             c.renderers = go.GetComponentsInChildren<Renderer>();
-            c.Conditions.Add(Condition.Want);
-            c.Conditions.Add(info.a);
-            c.Conditions.Add(info.b);
+            c.Conditions.AddRange(r.Goals);
 
             c.mover = go.AddComponent<GridMover>();
             c.mover.speed = 2.2f;
@@ -149,6 +146,7 @@ namespace Yawha.Customers
                     if (waited >= PatienceMinutes && !BeingServed)
                     {
                         AllMet = false;
+                        RecordVisit(false);
                         owner.OnFailed(this);
                         Leave("기다리다 지쳐 그냥 돌아가요");
                     }
@@ -169,10 +167,27 @@ namespace Yawha.Customers
             bool all = true;
             foreach (var c in Conditions) all &= IsMet(c) == true;
             AllMet = all;
+            RecordVisit(true);
             int pay = all ? Mathf.RoundToInt(Price * 1.2f) : Price;
             owner.OnSold(this, pay);
             State = CustomerState.Served;
             Leave(all ? $"만족했어요! {pay}G" : $"샀어요 · {pay}G");
+        }
+
+        // 주민의 지난 방문 결과를 남긴다 (마을 주민 창)
+        private void RecordVisit(bool bought)
+        {
+            var r = Resident;
+            r.LastResult.Clear();
+            var miss = new List<string>();
+            foreach (var c in Conditions)
+            {
+                bool ok = bought ? c == Condition.Want || IsMet(c) == true : c != Condition.Fast && IsMet(c) == true;
+                r.LastResult[c] = ok;
+                if (!ok) miss.Add(Resident.ConditionName(c));
+            }
+            r.LastMiss = !bought ? $"{Mathf.RoundToInt(waited)}분을 기다리다 그냥 돌아갔어요"
+                       : miss.Count > 0 ? string.Join(", ", miss) + " ✗" : null;
         }
 
         // 조건 판정: true 충족, false 못 채움, null 응대할 때 판정

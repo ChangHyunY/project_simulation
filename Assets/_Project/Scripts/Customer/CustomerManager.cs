@@ -257,7 +257,13 @@ namespace Yawha.Customers
         {
             SalesCount++;
             Revenue += pay;
-            if (Wallet.Instance != null) Wallet.Instance.Add(pay);
+            if (Wallet.Instance != null)
+            {
+                int basePay = Mathf.Min(pay, c.Price);
+                Wallet.Instance.Add(basePay, Ledger.Sales);
+                if (pay > basePay) Wallet.Instance.Add(pay - basePay, Ledger.Bonus);
+            }
+            Ledger.CountSale();
             if (c.AllMet == true && !c.Resident.Satisfied)
             {
                 c.Resident.Satisfied = true;

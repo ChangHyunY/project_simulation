@@ -41,6 +41,11 @@ namespace Yawha.UI
         private float zoom = 1f;
         private bool dragging;
         private Vector2 lastMouse;
+        private Vector2 pressMouse;
+        private bool dragMoved;     // 끌었으면 손을 뗄 때 노드 클릭으로 치지 않는다
+        private RectTransform zoomBar;
+        private Text zoomText;
+        private const float ZoomMin = 0.4f, ZoomMax = 2f, BottomPad = 60f;
 
         public bool IsOpen => back != null && back.activeSelf;
 
@@ -73,6 +78,8 @@ namespace Yawha.UI
             headSub.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(140, -48), new Vector2(1300, 22));
             var close = UiKit.TextButton("X", head, "✕", 20, UiKit.WoodDark, UiKit.Parch, () => Show(false));
             close.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(40, 38));
+            var home = UiKit.TextButton("Return", head, "가게로 돌아가기", 16, UiKit.Teal, Color.white, () => Show(false));
+            home.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-64, 0), new Vector2(170, 40));
 
             var paper = UiKit.Panel("Tree", panel, Paper).rectTransform;
             paper.Fill(0, 78, 330, 40);
@@ -84,6 +91,18 @@ namespace Yawha.UI
             side.pivot = new Vector2(1, 1);
             side.offsetMin = new Vector2(-316, 46);
             side.offsetMax = new Vector2(-14, -88);
+
+            // 트리 오른쪽 아래: 확대·축소 버튼 (UI 화면 모음 "연구 (트리)" 전체 화면)
+            zoomBar = UiKit.Rect("Zoom", panel);
+            zoomBar.Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(-342, 52), new Vector2(470, 40));
+            var hint = UiKit.Panel("Hint", zoomBar, new Color(0.16f, 0.11f, 0.08f, 0.85f));
+            hint.rectTransform.At(0, 6, 190, 28);
+            UiKit.Label("Text", hint.transform, "드래그로 이동 · 휠로 확대/축소", 12, UiKit.Parch, TextAnchor.MiddleCenter).rectTransform.Fill();
+            UiKit.TextButtonAt("Out", zoomBar, "−", 20, UiKit.WoodDark, UiKit.Parch, () => ZoomAt(1f / 1.2f, null), 196, 0, 40, 40);
+            zoomText = UiKit.Label("Value", zoomBar, "100%", 14, UiKit.InkSoft, TextAnchor.MiddleCenter, FontStyle.Bold);
+            zoomText.rectTransform.At(238, 0, 54, 40);
+            UiKit.TextButtonAt("In", zoomBar, "＋", 20, UiKit.WoodDark, UiKit.Parch, () => ZoomAt(1.2f, null), 294, 0, 40, 40);
+            UiKit.TextButtonAt("Fit", zoomBar, "전체 보기", 15, UiKit.WoodDark, UiKit.Parch, Fit, 340, 0, 110, 40);
 
             var foot = UiKit.Label("Foot", panel, "", 13, UiKit.Muted);
             foot.supportRichText = true;
@@ -153,7 +172,9 @@ namespace Yawha.UI
 
             bool pressed = mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame;
             bool held = mouse.leftButton.isPressed || mouse.rightButton.isPressed || mouse.middleButton.isPressed;
-            if (pressed && over) { dragging = true; lastMouse = mp; }
+            if (over && RectTransformUtility.RectangleContainsScreenPoint(zoomBar, mp, cam)) over = false;
+            if (pressed && over) { dragging = true; dragMoved = false; lastMouse = pressMouse = mp; }
+            if (dragging && (mp - pressMouse).sqrMagnitude > 16f) dragMoved = true;
             if (!held) dragging = false;
             if (dragging)
             {
@@ -164,14 +185,33 @@ namespace Yawha.UI
             float wheel = mouse.scroll.ReadValue().y;
             if (over && Mathf.Abs(wheel) > 0.01f)
             {
-                float old = zoom;
-                zoom = Mathf.Clamp(zoom * (wheel > 0 ? 1.1f : 1f / 1.1f), 0.6f, 1.8f);
-                // 마우스 아래 지점이 그대로 있게
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(tree, mp, cam, out var local);
-                var anchor = new Vector2(local.x + tree.rect.width * tree.pivot.x, local.y - tree.rect.height * (1f - tree.pivot.y));
-                pan = anchor - (anchor - pan) * (zoom / old);
-                canvasRt.localScale = Vector3.one * zoom;
+                ZoomAt(wheel > 0 ? 1.15f : 1f / 1.15f, local);
             }
+            ClampPan();
+        }
+
+        // local: 트리 영역 안 점 (null이면 가운데). 그 점 아래 내용이 그대로 있게 확대·축소한다.
+        private void ZoomAt(float factor, Vector2? local)
+        {
+            if (canvasRt == null) return;
+            float old = zoom;
+            zoom = Mathf.Clamp(zoom * factor, ZoomMin, ZoomMax);
+            var l = local ?? tree.rect.center;
+            var anchor = new Vector2(l.x + tree.rect.width * tree.pivot.x, l.y - tree.rect.height * (1f - tree.pivot.y));
+            pan = anchor - (anchor - pan) * (zoom / old);
+            canvasRt.localScale = Vector3.one * zoom;
+            ClampPan();
+        }
+
+        // 트리 전체가 한눈에 들어오게
+        private void Fit()
+        {
+            if (canvasRt == null) return;
+            float vw = tree.rect.width - 16, vh = tree.rect.height - 12 - BottomPad;
+            zoom = Mathf.Clamp(Mathf.Min(vw / canvasRt.sizeDelta.x, vh / canvasRt.sizeDelta.y), ZoomMin, ZoomMax);
+            pan = new Vector2(8, -6);
+            canvasRt.localScale = Vector3.one * zoom;
             ClampPan();
         }
 
@@ -181,10 +221,11 @@ namespace Yawha.UI
             float vw = tree.rect.width, vh = tree.rect.height;
             float cw = canvasRt.sizeDelta.x * zoom + 16, ch = canvasRt.sizeDelta.y * zoom + 12;
             float minX = Mathf.Min(8, vw - cw + 8);
-            float maxY = Mathf.Max(-6, ch - vh - 6);
+            float maxY = Mathf.Max(-6, ch - vh - 6 + BottomPad);    // 아래 끝은 확대 버튼 줄 위에 맞춘다
             pan.x = Mathf.Clamp(pan.x, minX, 8);
             pan.y = Mathf.Clamp(pan.y, -6, maxY);
             canvasRt.anchoredPosition = pan;
+            if (zoomText != null) zoomText.text = $"{Mathf.RoundToInt(zoom * 100f)}%";
         }
 
         private void UpdateHead()
@@ -319,7 +360,7 @@ namespace Yawha.UI
                 : st == NodeState.Done ? DoneEdge
                 : st == NodeState.Available ? UiKit.Gold
                 : path.Contains(n.Id) ? PathEdge : NodeEdge;
-            var b = UiKit.Button(n.Id, parent, fill, edge, () => { sel = n; Rebuild(); });
+            var b = UiKit.Button(n.Id, parent, fill, edge, () => { if (dragMoved) return; sel = n; Rebuild(); });
             var rt = b.GetComponent<RectTransform>();
             rt.Place(new Vector2(0, 1), new Vector2(0, 1), Pos(n), new Vector2(NW, NH));
             foreach (var o in b.GetComponents<Outline>()) o.effectDistance *= n == sel || st == NodeState.Current ? 2f : 1f;

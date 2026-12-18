@@ -76,7 +76,7 @@ namespace Yawha.Building
                                     bool free = false)
         {
             var wallet = Wallet.Instance;
-            if (!free && wallet != null && !wallet.TrySpend(def.Cost)) return null;
+            if (!free && wallet != null && !wallet.TrySpend(def.Cost, Ledger.Build)) return null;
 
             var f = new PlacedFacility(nextId++, def, anchor, rot, cells, frontCells);
             facilities.Add(f.Id, f);
@@ -98,7 +98,7 @@ namespace Yawha.Building
         public PlacedFacility PlaceEdge(FacilityDef def, EdgeId edge)
         {
             var wallet = Wallet.Instance;
-            if (wallet != null && !wallet.TrySpend(def.Cost)) return null;
+            if (wallet != null && !wallet.TrySpend(def.Cost, Ledger.Build)) return null;
 
             var f = new PlacedFacility(nextId++, def, edge);
             facilities.Add(f.Id, f);
@@ -253,7 +253,7 @@ namespace Yawha.Building
                 floor.ReleaseFront(f.FrontCells);
             }
             if (f.View != null) Destroy(f.View.gameObject);
-            if (Wallet.Instance != null && !f.Free) Wallet.Instance.Add(f.Def.Cost);
+            if (Wallet.Instance != null && !f.Free) Wallet.Instance.Add(f.Def.Cost, Ledger.Refund);
 
             GridNav.Invalidate();
             Removed?.Invoke(f);

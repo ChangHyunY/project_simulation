@@ -10,10 +10,12 @@ namespace Yawha.Customers
     // 마을의 이름 있는 고정 주민. 가게에 오면 Customer가 된다.
     public sealed class Resident
     {
-        public Resident(string name, ResidentType type)
+        public Resident(string name, ResidentType type, string desc = null, Condition goalA = Condition.Fast, Condition goalB = Condition.Stock)
         {
             Name = name;
             Type = type;
+            Desc = desc ?? TypeInfo(type).desc;
+            Goals = new[] { Condition.Want, goalA, goalB };
         }
 
         public string Name { get; }
@@ -22,6 +24,14 @@ namespace Yawha.Customers
         public bool Found { get; set; }         // 가게에 온 적 있음
         public int Visits { get; set; }
         public bool InShop { get; set; }
+        public string Desc { get; }
+
+        // 주민별 만족 목표 3개: 원하는 물약(필수) + 주민마다 다른 조건 2개 (UI 화면 모음 "마을 주민")
+        public IReadOnlyList<Condition> Goals { get; }
+
+        // 지난 방문 결과: 조건마다 채웠는지. 방문 전이면 비어 있다. 저장하지 않는다.
+        public Dictionary<Condition, bool> LastResult { get; } = new();
+        public string LastMiss { get; set; }   // 지난 방문에서 빠진 것 한 줄 (없으면 null)
 
         public string TypeName => TypeInfo(Type).name;
 
@@ -50,23 +60,35 @@ namespace Yawha.Customers
             }
         }
 
-        // 첫 마을 갈대 마을 주민 30명 (이름과 부류 비율은 예시)
-        private static readonly string[] names =
+        // 첫 마을 갈대 마을 주민 7명 (UI 화면 모음 "마을 주민"). 이름·설명·목표는 예시.
+        // 화면 모음의 수녀·대장장이는 원하는 물약(해독 물약 등)이 아직 없어서 농부·여행자로 둔다.
+        public static List<Resident> CreateRoster() => new()
         {
-            "한스", "마르타", "오토", "리나", "게르트", "일자", "볼프", "안나", "칼", "미아", "요한", "베라",
-            "프리츠", "그레타", "루돌프", "엘자", "디터", "힐다", "에른스트", "로테", "쿠르트", "잉게", "파울", "클라라",
-            "헤르만", "도라", "빌리", "에마", "알브레히트", "카타",
+            new Resident("한스", ResidentType.Farmer, "밭일하다 다친 상처를 치료하러 와요.", Condition.Fast, Condition.Stock),
+            new Resident("마르타", ResidentType.Traveler, "약초 장터를 돌며 쓸 만한 약을 사 모아요.", Condition.Clean, Condition.Stock),
+            new Resident("오토", ResidentType.Traveler, "마을을 지나가다 들러요. 꾸민 가게를 좋아해요.", Condition.Zone, Condition.Clean),
+            new Resident("리나", ResidentType.Farmer, "아이가 자주 아파서 들러요.", Condition.Fast, Condition.Zone),
+            new Resident("게르트", ResidentType.Guard, "밤 순찰 전에 들러요. 밤에 깨어 있는 직원이 있어야 만날 수 있어요.", Condition.Zone, Condition.Fast),
+            new Resident("일자", ResidentType.Farmer, "넉넉히 사 두는 걸 좋아해요.", Condition.Stock, Condition.Clean),
+            new Resident("볼프", ResidentType.Traveler, "급한 길이라 오래 기다리지 못해요.", Condition.Fast, Condition.Clean),
         };
 
-        public static List<Resident> CreateRoster()
+        // 조건 짧은 이름 (마을 주민 창)
+        public static string ConditionName(Condition c) => c switch
         {
-            var list = new List<Resident>();
-            for (int i = 0; i < names.Length; i++)
-            {
-                var t = i % 3 == 2 ? ResidentType.Guard : i % 3 == 1 ? ResidentType.Traveler : ResidentType.Farmer;
-                list.Add(new Resident(names[i], t));
-            }
-            return list;
+            Condition.Want => "원하는 물약",
+            Condition.Fast => "빠른 응대",
+            Condition.Stock => "넉넉한 진열",
+            Condition.Zone => "매장 구역",
+            _ => "깨끗한 가게",
+        };
+
+        // 조건 설명 (ConditionText의 콜론 뒤)
+        public static string ConditionHint(Condition c)
+        {
+            var t = ConditionText(c);
+            int i = t.IndexOf(": ");
+            return i >= 0 ? t.Substring(i + 2) : "(필수)";
         }
     }
 }
