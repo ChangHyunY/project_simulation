@@ -5,9 +5,9 @@ namespace Yawha.UI
     using UnityEngine.UI;
     using Yawha.Staff;
 
-    // 하단 [직원] 창: 우선순위 / 일정 / 고용 탭 (UI 화면 모음 "직원 · 우선순위 / 고용")
+    // 좌상단 [직원] 창: 우선순위 / 일정 / 고용 탭 (UI 화면 모음 "직원 · 우선순위 / 고용")
     // 일정 탭은 욕구 단계에서 연다.
-    public sealed class StaffPanelView : MonoBehaviour
+    public sealed class StaffPanelView : MonoBehaviour, IHudWindow
     {
         private enum Tab { Priority, Schedule, Hire }
 
@@ -57,10 +57,13 @@ namespace Yawha.UI
 
             var sm = StaffManager.Instance;
             if (sm != null) sm.Changed += () => { if (IsOpen) Rebuild(); };
+            HudWindows.Register(this);
             Show(false);
         }
 
-        public void Toggle() => Show(!IsOpen);
+        private void OnDestroy() => HudWindows.Unregister(this);
+
+        public void Toggle() => HudWindows.Toggle(this);
 
         public void Show(bool on)
         {
@@ -85,7 +88,7 @@ namespace Yawha.UI
                 if (w != null && t != null) t.text = StatusLine(w);
         }
 
-        private static string StatusLine(Worker w) => $"지금: {w.Status} · 일급 {w.Member.DailyWage}G";
+        private static string StatusLine(Worker w) => $"지금: {w.Status}";
 
         private void Rebuild()
         {
@@ -105,7 +108,7 @@ namespace Yawha.UI
                     break;
                 case Tab.Schedule:
                     BuildSchedule();
-                    footer.text = "일정은 직원마다 24칸이에요. 일과 시간에만 우선순위 작업을 하고, 식사·자유·수면 시간에는 욕구를 채워요. 칸을 누르면 일과 → 식사 → 자유 → 수면 순으로, 우클릭은 반대로 바뀌어요. 일급은 일과 시간에 비례해요(기본 10시간).";
+                    footer.text = "일정은 직원마다 24칸이에요. 일과 시간에만 우선순위 작업을 하고, 식사·자유·수면 시간에는 욕구를 채워요. 칸을 누르면 일과 → 식사 → 자유 → 수면 순으로, 우클릭은 반대로 바뀌어요.";
                     break;
                 default:
                     BuildHire();
@@ -271,7 +274,7 @@ namespace Yawha.UI
                     var row = UiKit.Panel("Row_" + m.Name, body, UiKit.WoodLight).rectTransform
                         .Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, y), new Vector2(nameW + cellW * 24, rowH));
                     y -= rowH + 4;
-                    var nm = UiKit.Label("Name", row, $"<b>{m.Name}</b>  <size=11><color=#cdb78f>일과 {m.WorkHours}시간 · {m.DailyWage}G</color></size>", 15, UiKit.Light);
+                    var nm = UiKit.Label("Name", row, $"<b>{m.Name}</b>  <size=11><color=#cdb78f>일과 {m.WorkHours}시간</color></size>", 15, UiKit.Light);
                     nm.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(nameW - 6, rowH));
                     for (int h = 0; h < 24; h++)
                     {
@@ -288,7 +291,7 @@ namespace Yawha.UI
                             cell.color = BlockColors[(int)nb];
                             lb.text = Jobs.BlockName(nb).Substring(0, 1);
                             lb.color = blockText[(int)nb];
-                            nm.text = $"<b>{m.Name}</b>  <size=11><color=#cdb78f>일과 {m.WorkHours}시간 · {m.DailyWage}G</color></size>";
+                            nm.text = $"<b>{m.Name}</b>  <size=11><color=#cdb78f>일과 {m.WorkHours}시간</color></size>";
                         };
                     }
                 }

@@ -196,6 +196,123 @@ namespace Yawha.UI
             }
         }
 
+
+        // ── 1920×1080 시안 좌표(왼쪽 위 기준 x, y, 폭, 높이)를 앵커별로 옮기는 도우미 ──
+        public const float RefW = 1920f, RefH = 1080f;
+
+        public static RectTransform TL(this RectTransform rt, float x, float y, float w, float h) =>
+            rt.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -y), new Vector2(w, h));
+
+        public static RectTransform TR(this RectTransform rt, float x, float y, float w, float h) =>
+            rt.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(x + w - RefW, -y), new Vector2(w, h));
+
+        public static RectTransform BL(this RectTransform rt, float x, float y, float w, float h) =>
+            rt.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(x, RefH - y - h), new Vector2(w, h));
+
+        public static RectTransform BR(this RectTransform rt, float x, float y, float w, float h) =>
+            rt.Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(x + w - RefW, RefH - y - h), new Vector2(w, h));
+
+        // 아래 가운데 기준 (화면 폭이 달라도 가운데에 붙는다)
+        public static RectTransform BC(this RectTransform rt, float x, float y, float w, float h) =>
+            rt.Place(new Vector2(0.5f, 0), new Vector2(0, 0), new Vector2(x - RefW / 2f, RefH - y - h), new Vector2(w, h));
+
+        // 부모 안에서 왼쪽 위 기준 배치
+        public static RectTransform At(this RectTransform rt, float x, float y, float w, float h) => rt.TL(x, y, w, h);
+
+        private static Sprite circle;
+
+        // 동그란 버튼용 원 스프라이트 (코드로 한 번 만든다)
+        public static Sprite Circle
+        {
+            get
+            {
+                if (circle != null) return circle;
+                const int n = 128;
+                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "UiCircle" };
+                var px = new Color32[n * n];
+                float r = n / 2f;
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float dx = x + 0.5f - r, dy = y + 0.5f - r;
+                        float a = Mathf.Clamp01(r - 1f - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f);
+                        px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                    }
+                tex.SetPixels32(px);
+                tex.Apply();
+                circle = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+                circle.name = "UiCircle";
+                return circle;
+            }
+        }
+
+        public static Image Round(string name, Transform parent, Color fill, Color? ring = null, float ringWidth = 3f)
+        {
+            Image outer = null;
+            Transform host = parent;
+            if (ring is Color rc)
+            {
+                outer = Rect(name, parent).gameObject.AddComponent<Image>();
+                outer.sprite = Circle;
+                outer.color = rc;
+                host = outer.transform;
+            }
+            var img = Rect(ring.HasValue ? "Fill" : name, host).gameObject.AddComponent<Image>();
+            img.sprite = Circle;
+            img.color = fill;
+            if (outer != null) img.rectTransform.Fill(ringWidth, ringWidth, ringWidth, ringWidth);
+            return outer != null ? outer : img;
+        }
+
+        // 글자 버튼을 시안 좌표로 바로 놓기
+        public static Button TextButtonAt(string name, Transform parent, string label, int size, Color fill, Color textColor,
+                                          Action onClick, float x, float y, float w, float h)
+        {
+            var b = TextButton(name, parent, label, size, fill, textColor, onClick);
+            b.GetComponent<RectTransform>().At(x, y, w, h);
+            return b;
+        }
+
+        public static void SetButton(Button b, bool on, Color offFill, Color onFill, Color offText, Color onText)
+        {
+            if (b == null) return;
+            ((Image)b.targetGraphic).color = on ? onFill : offFill;
+            var t = b.GetComponentInChildren<Text>();
+            if (t != null) t.color = on ? onText : offText;
+        }
+
+        // 화면 전체를 덮는 어두운 바탕 + 빈 곳 클릭 닫기
+        public static GameObject Backdrop(string name, Transform parent, float alpha, Action onClick)
+        {
+            var bg = Panel(name, parent, new Color(0.04f, 0.024f, 0.012f, alpha));
+            bg.rectTransform.Fill();
+            if (onClick != null)
+                Button("Close", bg.transform, new Color(0, 0, 0, 0), new Color(0, 0, 0, 0), onClick)
+                    .GetComponent<RectTransform>().Fill();
+            return bg.gameObject;
+        }
+
+        // 세로로 스크롤되는 목록. 돌려준 Content 아래에 줄을 넣는다 (줄마다 Size(-1, 높이)).
+        public static RectTransform ScrollList(string name, Transform parent, float spacing, out ScrollRect scroll)
+        {
+            var view = Panel(name, parent, new Color(0, 0, 0, 0)).rectTransform;
+            view.gameObject.AddComponent<RectMask2D>();
+            scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 40f;
+            var content = Rect("Content", view);
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = new Vector2(1, 1);
+            content.pivot = new Vector2(0.5f, 1);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = Vector2.zero;
+            Column(content.gameObject, spacing, 0);
+            scroll.viewport = view;
+            scroll.content = content;
+            return content;
+        }
+
         public static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
 
         public static bool PointerOverUI() =>

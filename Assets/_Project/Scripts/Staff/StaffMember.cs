@@ -18,7 +18,13 @@ namespace Yawha.Staff
             Color = color;
         }
 
-        public string Name { get; }
+        public string Name { get; private set; }
+
+        // 정보창 이름 띠의 ✎
+        public void Rename(string name)
+        {
+            if (!string.IsNullOrWhiteSpace(name)) Name = name.Trim();
+        }
         public IReadOnlyList<Trait> Traits { get; }
         public int Wage { get; }                  // 일급, 하루가 끝날 때 지급
         public Color Color { get; }
