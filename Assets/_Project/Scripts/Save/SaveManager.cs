@@ -257,7 +257,6 @@ namespace Yawha.Save
             {
                 d.customers.sales = cm.SalesCount;
                 d.customers.revenue = cm.Revenue;
-                d.customers.nightOpen = cm.NightOpen;
                 foreach (var r in cm.Roster)
                     d.customers.residents.Add(new ResidentSave { name = r.Name, satisfied = r.Satisfied, found = r.Found, visits = r.Visits });
             }
@@ -350,7 +349,7 @@ namespace Yawha.Save
                     r.Visits = src.visits;
                     r.InShop = false;
                 }
-                cm.Restore(d.customers.sales, d.customers.revenue, d.customers.nightOpen);
+                cm.Restore(d.customers.sales, d.customers.revenue);
             }
 
             if (sm != null)

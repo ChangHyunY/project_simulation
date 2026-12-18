@@ -6,10 +6,12 @@ namespace Yawha.Customers
     using Yawha.Building;
     using Yawha.Core;
     using Yawha.Production;
+    using Yawha.Staff;
 
     // 손님 등장과 판매 기록. 포션 거치대와 가판대가 모두 완공되면 손님이 오기 시작한다 (기획서 초반 흐름 5).
-    // 밤(20:00–06:00)에는 영업·휴업을 고른다 (기획서 "밤 선택"). 영업이면 밤 손님(경비병)과 낮밤 손님이 오고,
-    // 휴업이면 손님이 오지 않는 대신 연구 속도 보너스(ResearchMultiplier)를 준다.
+    // 밤(20:00–06:00) 영업은 따로 고르지 않고 직원 일정으로 정해진다 (기획서 시간과 낮밤):
+    // 그 시각에 수면이 아닌 일정(일과·식사·자유)인 직원이 한 명이라도 있으면 영업, 모두 자는 시각에는 휴업.
+    // 영업이면 밤 손님(경비병)과 낮밤 손님이 오고, 휴업이면 손님이 오지 않는 대신 연구 속도 보너스(ResearchMultiplier)를 준다.
     public sealed class CustomerManager : MonoBehaviour
     {
         [SerializeField] private ShopFloor floor;
@@ -22,14 +24,13 @@ namespace Yawha.Customers
         [SerializeField] private List<Vector2> eastRoad = new() { new(28, -2), new(13, -2) };
 
         [Header("밤 영업")]
-        [Tooltip("켜면 밤에도 가게를 연다. 기본은 휴업.")]
-        [SerializeField] private bool nightOpen;
         [Tooltip("밤에 휴업하면 연구 속도에 곱하는 값")]
         [SerializeField] private float closedNightResearch = 1.3f;
 
         private readonly List<Resident> roster = new();
         private readonly List<Customer> active = new();
         private float nextSpawn = 5f;
+        private bool lastNightOpen;
         private Transform root;
 
         public static CustomerManager Instance { get; private set; }
@@ -75,48 +76,53 @@ namespace Yawha.Customers
         public event Action<bool> NightOpenChanged;
         public event Action<string> Notice;
 
-        // 밤 영업 선택. 낮에 바꿔 두면 다음 밤부터, 밤에 바꾸면 바로 적용된다.
-        public bool NightOpen => nightOpen;
         public float ClosedNightResearchBonus => closedNightResearch;
 
-        // 지금 손님을 받는 중인가 (가게가 준비됐고, 낮이거나 밤 영업 중)
-        public bool AcceptingNow
+        // 그 시각(0~23시)에 깨어 있는(수면이 아닌 일정의) 직원이 있는가
+        public static bool AnyAwakeAt(int hour)
+        {
+            var sm = StaffManager.Instance;
+            if (sm == null) return false;
+            foreach (var w in sm.Workers)
+                if (w != null && w.Member.BlockAt(hour) != Block.Sleep) return true;
+            return false;
+        }
+
+        // 지금 밤이고 영업 중인가 (깨어 있는 직원이 있음). 낮에는 false.
+        public bool NightOpen
         {
             get
             {
                 var tm = TimeManager.Instance;
-                return Open && (tm == null || !tm.IsNight || nightOpen);
+                return tm != null && tm.IsNight && AnyAwakeAt(tm.Hour);
             }
         }
+
+        // 지금 밤이고 휴업 중인가 (모든 직원이 자는 시각)
+        public bool NightClosed
+        {
+            get
+            {
+                var tm = TimeManager.Instance;
+                return tm != null && tm.IsNight && !AnyAwakeAt(tm.Hour);
+            }
+        }
+
+        // 지금 손님을 받는 중인가 (가게가 준비됐고, 낮이거나 밤 영업 중)
+        public bool AcceptingNow => Open && !NightClosed;
 
         // 연구 속도 배율: 밤에 휴업 중이면 보너스. 연구 시스템이 곱해서 쓴다.
-        public float ResearchMultiplier
-        {
-            get
-            {
-                var tm = TimeManager.Instance;
-                return tm != null && tm.IsNight && !nightOpen ? closedNightResearch : 1f;
-            }
-        }
-
-        public void SetNightOpen(bool on)
-        {
-            if (nightOpen == on) return;
-            nightOpen = on;
-            NightOpenChanged?.Invoke(on);
-        }
-
-        public void ToggleNightOpen() => SetNightOpen(!nightOpen);
+        public float ResearchMultiplier => NightClosed ? closedNightResearch : 1f;
 
         // 불러오기: 주민 기록(roster 순서 그대로)과 판매 기록
-        public void Restore(int sales, int revenue, bool night)
+        public void Restore(int sales, int revenue)
         {
             SalesCount = sales;
             Revenue = revenue;
             int n = 0;
             foreach (var r in roster) if (r.Satisfied) n++;
             SatisfiedCount = n;
-            SetNightOpen(night);
+            lastNightOpen = NightOpen;
         }
 
         private void Awake()
@@ -150,19 +156,38 @@ namespace Yawha.Customers
             tm.OnNightStart -= OnNightStart;
         }
 
+        private int BonusPercent => Mathf.RoundToInt((closedNightResearch - 1f) * 100f);
+
         private void OnHour(int hour)
         {
             if (hour == 19 && Open)
-                Notice?.Invoke($"1시간 뒤 밤이에요 · 지금은 {(nightOpen ? "영업" : "휴업")}이에요 (왼쪽 위 칩으로 바꿀 수 있어요)");
+                Notice?.Invoke(AnyAwakeAt(20)
+                    ? "1시간 뒤 밤이에요 · 20시에 깨어 있는 직원이 있어서 밤에도 영업해요"
+                    : $"1시간 뒤 밤이에요 · 20시에 모든 직원이 자서 휴업해요 (연구 +{BonusPercent}%)");
+            if (hour != 20) CheckNightChange(false);     // 20시는 OnNightStart가 알린다
         }
 
-        private void OnNightStart()
+        private void OnNightStart() => CheckNightChange(true);
+
+        // 밤 영업 ↔ 휴업이 바뀌면 알린다. 직원 일정이 바뀌면 다음 정시에 반영된다.
+        private void CheckNightChange(bool nightStart)
         {
+            bool open = NightOpen;
+            var tm = TimeManager.Instance;
+            bool night = tm != null && tm.IsNight;
+            if (!night) { lastNightOpen = false; return; }
+            if (!nightStart && open == lastNightOpen) return;
+            lastNightOpen = open;
+            NightOpenChanged?.Invoke(open);
             if (!Open) return;
-            int bonus = Mathf.RoundToInt((closedNightResearch - 1f) * 100f);
-            Notice?.Invoke(nightOpen
-                ? "밤이 됐어요 · 영업 중이라 경비병이 찾아와요"
-                : $"밤이 됐어요 · 휴업이라 손님은 오지 않고 연구가 {bonus}% 빨라요");
+            if (nightStart)
+                Notice?.Invoke(open
+                    ? "밤이 됐어요 · 깨어 있는 직원이 있어서 영업해요 · 경비병이 찾아와요"
+                    : $"밤이 됐어요 · 모든 직원이 자는 시간이라 휴업해요 · 연구가 {BonusPercent}% 빨라요");
+            else
+                Notice?.Invoke(open
+                    ? "깨어 있는 직원이 생겨서 밤 영업을 시작해요"
+                    : $"모든 직원이 잠들어서 휴업해요 · 연구가 {BonusPercent}% 빨라요");
         }
 
         private void Update()

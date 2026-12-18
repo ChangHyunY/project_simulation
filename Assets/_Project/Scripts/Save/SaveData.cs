@@ -85,7 +85,6 @@ namespace Yawha.Save
     {
         public int sales;
         public int revenue;
-        public bool nightOpen;
         public List<ResidentSave> residents = new();    // roster 순서
     }
 
