@@ -23,6 +23,7 @@ namespace Yawha.Building
         Table,      // 식탁: 식사 100% 회복 (자리 수 = capacity)
         Chair,      // 의자: 자유 시간 휴식 (1명)
         Fun,        // 오락 탁자: 자유 시간 1순위 (자리 수 = capacity)
+        Research,   // 연구대: 연구 작업 자리 (1명)
     }
 
     [CreateAssetMenu(menuName = "Yawha/Building/Facility Def", fileName = "FacilityDef")]

@@ -14,7 +14,8 @@ namespace Yawha.Production
         {
             Facility = facility;
             var def = facility.Def;
-            Stock = new Inventory(def.Role == FacilityRole.Storage || def.Role == FacilityRole.Display ? def.Capacity : 0);
+            Stock = new Inventory(def.Role == FacilityRole.Storage ? def.Capacity
+                : def.Role == FacilityRole.Display ? Yawha.Research.ResearchManager.DisplayCapacity(def) : 0);
             Input = new Inventory();
             Output = new Inventory(def.OutputLimit);
 

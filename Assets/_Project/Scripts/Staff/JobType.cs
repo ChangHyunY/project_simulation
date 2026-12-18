@@ -35,7 +35,7 @@ namespace Yawha.Staff
         public static string ZoneName(WorkZone z) => z == WorkZone.Indoor ? "실내" : "실외";
 
         // 아직 작업을 만들어 내는 시스템이 없는 종류 (표에는 보이지만 일감이 생기지 않는다)
-        public static bool Implemented(JobType t) => t != JobType.Research && t != JobType.Clean;
+        public static bool Implemented(JobType t) => t != JobType.Clean;
 
         public static string BlockName(Block b) => b switch { Block.Work => "일과", Block.Meal => "식사", Block.Free => "자유", _ => "수면" };
 

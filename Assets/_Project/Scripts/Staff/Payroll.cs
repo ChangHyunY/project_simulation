@@ -18,6 +18,15 @@ namespace Yawha.Staff
         public int LastWages { get; private set; }
         public bool Bankrupt { get; private set; }
 
+        public bool SubsidyUsed => subsidyUsed;
+
+        // 불러오기
+        public void Restore(bool usedSubsidy, int negativeDays)
+        {
+            subsidyUsed = usedSubsidy;
+            NegativeDays = negativeDays;
+        }
+
         public event Action<string> Notice;
         public event Action BankruptNow;
 

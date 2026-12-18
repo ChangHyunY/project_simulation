@@ -99,6 +99,7 @@ namespace Yawha.Staff
                 case JobType.Refine:
                 case JobType.Cook: return CraftJob.TryCreate(pm, t);
                 case JobType.Gather: return GatherJob.TryCreate(pm);
+                case JobType.Research: return ResearchJob.TryCreate(pm);
                 default: return null;
             }
         }

@@ -43,10 +43,13 @@ namespace Yawha.UI
             if (StaffManager.Instance != null) StaffManager.Instance.Notice += Push;
             var pm = ProductionManager.Instance;
             if (pm != null) pm.HerbFieldOpened += () => Push("약초밭(산농원)이 열렸어요! 직원 창에서 실외·채집 우선순위를 확인하세요.");
+            var rm = Yawha.Research.ResearchManager.Instance;
+            if (rm != null) rm.Notice += Push;
             var cm = CustomerManager.Instance;
             if (cm != null)
             {
                 cm.OpenChanged += open => Push(open ? "포션 거치대와 가판대가 생겨서 손님이 오기 시작해요." : "거치대나 가판대가 없어서 손님이 오지 않아요.");
+                cm.Notice += Push;
                 cm.ResidentSatisfied += r => Push($"{r.Name}({r.TypeName})이(가) 만족했어요! 만족 주민 {cm.SatisfiedCount}/{cm.Roster.Count}");
             }
         }

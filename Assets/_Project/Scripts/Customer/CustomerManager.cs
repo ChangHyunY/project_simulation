@@ -8,16 +8,24 @@ namespace Yawha.Customers
     using Yawha.Production;
 
     // 손님 등장과 판매 기록. 포션 거치대와 가판대가 모두 완공되면 손님이 오기 시작한다 (기획서 초반 흐름 5).
-    // 밤 영업은 연구(밤 영업 허가) 뒤에 열리므로, 지금은 낮에만 오고 밤 손님(경비병)은 오지 않는다.
+    // 밤(20:00–06:00)에는 영업·휴업을 고른다 (기획서 "밤 선택"). 영업이면 밤 손님(경비병)과 낮밤 손님이 오고,
+    // 휴업이면 손님이 오지 않는 대신 연구 속도 보너스(ResearchMultiplier)를 준다.
     public sealed class CustomerManager : MonoBehaviour
     {
         [SerializeField] private ShopFloor floor;
         [Tooltip("손님 사이 간격 (게임 분)")]
         [SerializeField] private Vector2 spawnGap = new(15f, 35f);
         [SerializeField] private int maxInShop = 4;
-        [Tooltip("손님이 들어오고 나가는 길 끝 칸 (격자 밖이어도 됨)")]
-        [SerializeField] private Vector2Int streetWest = new(-2, -2);
-        [SerializeField] private Vector2Int streetEast = new(13, -2);
+        [Tooltip("서쪽 마을 길 경로점 (칸 좌표, 격자 밖이어도 됨). 마을 끝 → 가게 앞 길 순서. 마지막 점은 가게 격자 둘레 4칸 안이어야 해요.")]
+        [SerializeField] private List<Vector2> westRoad = new() { new(-16, -2), new(-2, -2) };
+        [Tooltip("동쪽 마을 길 경로점. 마을 끝 → 가게 앞 길 순서.")]
+        [SerializeField] private List<Vector2> eastRoad = new() { new(28, -2), new(13, -2) };
+
+        [Header("밤 영업")]
+        [Tooltip("켜면 밤에도 가게를 연다. 기본은 휴업.")]
+        [SerializeField] private bool nightOpen;
+        [Tooltip("밤에 휴업하면 연구 속도에 곱하는 값")]
+        [SerializeField] private float closedNightResearch = 1.3f;
 
         private readonly List<Resident> roster = new();
         private readonly List<Customer> active = new();
@@ -32,16 +40,89 @@ namespace Yawha.Customers
         public int Revenue { get; private set; }
         public int SatisfiedCount { get; private set; }
         public bool Open { get; private set; }
-        public Vector3 StreetWest => floor.Grid.CellToWorldCenter(streetWest);
-        public Vector3 StreetEast => floor.Grid.CellToWorldCenter(streetEast);
+        public Vector3 StreetWest => RoadPoint(westRoad[westRoad.Count - 1]);
+        public Vector3 StreetEast => RoadPoint(eastRoad[eastRoad.Count - 1]);
+
+        private Vector3 RoadPoint(Vector2 c) => floor.Grid.Origin + new Vector3(c.x + 0.5f, 0f, c.y + 0.5f) * floor.Grid.CellSize;
+
+        // 마을 끝 → 가게 앞 길
+        private List<Vector3> Road(List<Vector2> road)
+        {
+            var list = new List<Vector3>();
+            foreach (var c in road) list.Add(RoadPoint(c));
+            return list;
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (floor == null) return;
+            foreach (var road in new[] { westRoad, eastRoad })
+            {
+                Gizmos.color = new Color(0.9f, 0.7f, 0.2f, 0.9f);
+                for (int i = 0; i < road.Count; i++)
+                {
+                    var p = RoadPoint(road[i]) + Vector3.up * 0.1f;
+                    Gizmos.DrawSphere(p, 0.2f);
+                    if (i > 0) Gizmos.DrawLine(RoadPoint(road[i - 1]) + Vector3.up * 0.1f, p);
+                }
+            }
+        }
 
         public event Action<Customer, int> Sold;
         public event Action<Resident> ResidentSatisfied;
         public event Action<Customer> Arrived;
         public event Action<bool> OpenChanged;
+        public event Action<bool> NightOpenChanged;
+        public event Action<string> Notice;
+
+        // 밤 영업 선택. 낮에 바꿔 두면 다음 밤부터, 밤에 바꾸면 바로 적용된다.
+        public bool NightOpen => nightOpen;
+        public float ClosedNightResearchBonus => closedNightResearch;
+
+        // 지금 손님을 받는 중인가 (가게가 준비됐고, 낮이거나 밤 영업 중)
+        public bool AcceptingNow
+        {
+            get
+            {
+                var tm = TimeManager.Instance;
+                return Open && (tm == null || !tm.IsNight || nightOpen);
+            }
+        }
+
+        // 연구 속도 배율: 밤에 휴업 중이면 보너스. 연구 시스템이 곱해서 쓴다.
+        public float ResearchMultiplier
+        {
+            get
+            {
+                var tm = TimeManager.Instance;
+                return tm != null && tm.IsNight && !nightOpen ? closedNightResearch : 1f;
+            }
+        }
+
+        public void SetNightOpen(bool on)
+        {
+            if (nightOpen == on) return;
+            nightOpen = on;
+            NightOpenChanged?.Invoke(on);
+        }
+
+        public void ToggleNightOpen() => SetNightOpen(!nightOpen);
+
+        // 불러오기: 주민 기록(roster 순서 그대로)과 판매 기록
+        public void Restore(int sales, int revenue, bool night)
+        {
+            SalesCount = sales;
+            Revenue = revenue;
+            int n = 0;
+            foreach (var r in roster) if (r.Satisfied) n++;
+            SatisfiedCount = n;
+            SetNightOpen(night);
+        }
 
         private void Awake()
         {
+            if (westRoad.Count == 0) westRoad.Add(new Vector2(-2, -2));
+            if (eastRoad.Count == 0) eastRoad.Add(new Vector2(13, -2));
             Instance = this;
             if (floor == null) floor = FindFirstObjectByType<ShopFloor>();
             roster.AddRange(Resident.CreateRoster());
@@ -51,6 +132,37 @@ namespace Yawha.Customers
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
+        }
+
+        private void OnEnable()
+        {
+            var tm = TimeManager.Instance;
+            if (tm == null) return;
+            tm.OnHour += OnHour;
+            tm.OnNightStart += OnNightStart;
+        }
+
+        private void OnDisable()
+        {
+            var tm = TimeManager.Instance;
+            if (tm == null) return;
+            tm.OnHour -= OnHour;
+            tm.OnNightStart -= OnNightStart;
+        }
+
+        private void OnHour(int hour)
+        {
+            if (hour == 19 && Open)
+                Notice?.Invoke($"1시간 뒤 밤이에요 · 지금은 {(nightOpen ? "영업" : "휴업")}이에요 (왼쪽 위 칩으로 바꿀 수 있어요)");
+        }
+
+        private void OnNightStart()
+        {
+            if (!Open) return;
+            int bonus = Mathf.RoundToInt((closedNightResearch - 1f) * 100f);
+            Notice?.Invoke(nightOpen
+                ? "밤이 됐어요 · 영업 중이라 경비병이 찾아와요"
+                : $"밤이 됐어요 · 휴업이라 손님은 오지 않고 연구가 {bonus}% 빨라요");
         }
 
         private void Update()
@@ -66,11 +178,11 @@ namespace Yawha.Customers
                 OpenChanged?.Invoke(open);
             }
             active.RemoveAll(c => c == null);
-            if (!open || tm.IsNight) return;
+            if (!AcceptingNow) return;
 
             nextSpawn -= tm.DeltaMinutes;
             if (nextSpawn > 0f) return;
-            nextSpawn = UnityEngine.Random.Range(spawnGap.x, spawnGap.y);
+            nextSpawn = UnityEngine.Random.Range(spawnGap.x, spawnGap.y) / Yawha.Research.ResearchManager.VisitScale;
             if (active.Count >= maxInShop) return;
             TrySpawn(pm, tm.Hour);
         }
@@ -83,7 +195,6 @@ namespace Yawha.Customers
                 if (r.InShop) continue;
                 var info = Resident.TypeInfo(r.Type);
                 bool inHours = info.from < info.to ? hour >= info.from && hour < info.to : hour >= info.from || hour < info.to;
-                if (r.Type == ResidentType.Guard) inHours = false;   // 밤 영업 전
                 if (inHours) pool.Add(r);
             }
             if (pool.Count == 0) return;
@@ -100,12 +211,13 @@ namespace Yawha.Customers
 
             var res = pool[UnityEngine.Random.Range(0, pool.Count)];
             bool west = UnityEngine.Random.value < 0.5f;
-            var from = west ? StreetWest : StreetEast;
-            var to = west ? StreetEast : StreetWest;
+            var arrive = Road(west ? westRoad : eastRoad);
+            var leave = Road(west ? eastRoad : westRoad);
+            leave.Reverse();    // 가게 앞 길 → 마을 끝
             res.InShop = true;
             res.Found = true;
             res.Visits++;
-            var c = Customer.Spawn(this, res, wanted, counter, from, to, root);
+            var c = Customer.Spawn(this, res, wanted, counter, arrive, leave, root);
             c.Left += OnLeft;
             active.Add(c);
             Arrived?.Invoke(c);

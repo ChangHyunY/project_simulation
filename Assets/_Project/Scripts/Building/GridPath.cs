@@ -21,10 +21,26 @@ namespace Yawha.Building
             else System.Array.Clear(seen, 0, n);
             reached = seen;
 
-            if (!grid.InBounds(start) || Blocked(floor, start, extraCells)) return;
             queue.Clear();
-            queue.Enqueue(start);
-            seen[Index(grid, start)] = true;
+            if (grid.InBounds(start))
+            {
+                if (Blocked(floor, start, extraCells)) return;
+                queue.Enqueue(start);
+                seen[Index(grid, start)] = true;
+            }
+            else
+            {
+                // 입구가 격자 바로 밖(건설 영역이 격자 전체)이면 문 너머 칸들에서 시작한다.
+                foreach (var d in Dirs)
+                {
+                    var c = start + d;
+                    if (!grid.InBounds(c) || Blocked(floor, c, extraCells)) continue;
+                    var e = grid.EdgeBetween(start, c);
+                    if (!grid.IsValidEdge(e) || floor.BlocksMove(e) || Contains(extraEdges, e)) continue;
+                    seen[Index(grid, c)] = true;
+                    queue.Enqueue(c);
+                }
+            }
 
             while (queue.Count > 0)
             {

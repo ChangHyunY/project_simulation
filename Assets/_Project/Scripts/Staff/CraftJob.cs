@@ -40,7 +40,7 @@ namespace Yawha.Staff
                 if (!w.MoveOk) { JobBoard.MarkUnreachable(st.Id); yield break; }
                 var r = order.Recipe;
                 st.Crafting = r;
-                yield return w.Work(r.Minutes, w.Member.WorkSpeed(Type.Value), p => st.Progress = p);
+                yield return w.Work(r.Minutes, w.Member.WorkSpeed(Type.Value) * Yawha.Research.ResearchManager.CraftSpeed(Type.Value), p => st.Progress = p);
 
                 // 그사이 주문이 바뀌었거나 재료가 빠졌으면 만들지 않는다
                 if (!st.Orders.Contains(order) || order.IsDone) yield break;
