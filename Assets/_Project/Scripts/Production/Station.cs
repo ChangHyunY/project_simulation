@@ -70,11 +70,15 @@ namespace Yawha.Production
         // 가판대 줄
         public readonly List<Yawha.Customers.Customer> Queue = new();
 
+        // 정보창 [중지]: 주문은 그대로 두고 만들기만 멈춘다 (저장하지 않음)
+        public bool Paused { get; set; }
+
         public ProductionOrder ActiveOrder
         {
             get
             {
                 Orders.RemoveAll(o => o.IsDone);
+                if (Paused) return null;
                 foreach (var o in Orders)
                     if (o.Recipe != null && o.Recipe.Unlocked) return o;
                 return null;

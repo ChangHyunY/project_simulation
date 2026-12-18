@@ -4,18 +4,18 @@ namespace Yawha.UI
     using UnityEngine.InputSystem;
     using Yawha.Building;
     using Yawha.Customers;
-    using Yawha.Production;
     using Yawha.Staff;
 
-    // 건설 모드가 아닐 때 화면 클릭: 직원·손님 → 정보 창, 약초 가공대·물약 제조대 → 주문 창, 빈 곳 → 닫기.
+    // 건설 모드가 아닐 때 화면 클릭: 직원·손님·가구·벽·문 → 정보창, 빈 바닥 → 정보창 닫기(바닥은 선택 안 됨).
+    // Esc는 HudTopRightView가 한곳에서 처리한다.
     public sealed class SelectionController : MonoBehaviour
     {
         [SerializeField] private Camera cam;
         [SerializeField] private BuildController build;
         [SerializeField] private ShopFloor floor;
         [SerializeField] private FacilityManager facilities;
-        [SerializeField] private DockView dock;
         [SerializeField] private InfoPanelView info;
+        [SerializeField] private float edgePickDistance = 0.3f;   // 벽 중심선에서 이 거리(칸 크기 비율) 안이면 벽 선택
 
         private void Start()
         {
@@ -23,57 +23,65 @@ namespace Yawha.UI
             if (build == null) build = FindFirstObjectByType<BuildController>();
             if (floor == null) floor = FindFirstObjectByType<ShopFloor>();
             if (facilities == null) facilities = FindFirstObjectByType<FacilityManager>();
-            if (dock == null) dock = FindFirstObjectByType<DockView>();
             if (info == null) info = FindFirstObjectByType<InfoPanelView>();
         }
 
         private void Update()
         {
             var mouse = Mouse.current;
-            if (mouse == null || cam == null) return;
-            if (build != null && build.IsActive)
-            {
-                if (dock != null) dock.Close();
-                return;
-            }
-            var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) CloseAll();
+            if (mouse == null || cam == null || info == null) return;
+            if (build != null && build.IsActive) return;
             if (!mouse.leftButton.wasPressedThisFrame || UiKit.PointerOverUI()) return;
 
             var ray = cam.ScreenPointToRay(mouse.position.ReadValue());
             if (Physics.Raycast(ray, out var hit, 200f))
             {
                 var w = hit.collider.GetComponentInParent<Worker>();
-                if (w != null) { info.Show(w); return; }
+                if (w != null) { info.Select(w); return; }
                 var c = hit.collider.GetComponentInParent<Customer>();
-                if (c != null) { info.Show(c); return; }
+                if (c != null) { info.Select(c); return; }
             }
 
-            if (new Plane(Vector3.up, floor.Grid.Origin).Raycast(ray, out float enter)
-                && floor.Grid.TryWorldToCell(ray.GetPoint(enter), out var cell))
+            if (floor != null && facilities != null
+                && new Plane(Vector3.up, floor.Grid.Origin).Raycast(ray, out float enter))
             {
-                var f = facilities.At(cell);
-                var st = f != null && ProductionManager.Instance != null ? ProductionManager.Instance.Get(f.Id) : null;
-                if (st != null && st.Role == FacilityRole.Workbench)
+                var p = ray.GetPoint(enter);
+                var grid = floor.Grid;
+
+                // 벽·문: 칸 테두리 가까이를 눌렀을 때
+                if (grid.TryNearestEdge(p, out var e))
                 {
-                    dock.Open(st);
-                    return;
+                    var center = grid.EdgeToWorldCenter(e);
+                    var d = p - center;
+                    d.y = 0;
+                    var wall = facilities.AtEdge(e);
+                    if (wall != null && d.magnitude <= edgePickDistance * grid.CellSize * 1.8f
+                        && DistanceToEdgeLine(p, center, grid, e) <= edgePickDistance * grid.CellSize)
+                    {
+                        info.Select(wall);
+                        return;
+                    }
                 }
-                if (st != null && st.Role == FacilityRole.Research)
+
+                if (grid.TryWorldToCell(p, out var cell))
                 {
-                    CloseAll();
-                    var rp = FindFirstObjectByType<ResearchPanelView>();
-                    if (rp != null) rp.Show(true);
-                    return;
+                    var f = facilities.At(cell);
+                    if (f != null) { info.Select(f); return; }
                 }
             }
-            CloseAll();
+            info.Clear();
         }
 
-        private void CloseAll()
+        // 엣지는 두 칸 사이 선분. 선분에 수직인 거리만 본다.
+        private static float DistanceToEdgeLine(Vector3 p, Vector3 center, FloorGrid grid, EdgeId e)
         {
-            if (dock != null) dock.Close();
-            if (info != null) info.Close();
+            var cells = grid.CellsOf(e);
+            var a = grid.CellToWorldCenter(cells.a);
+            var b = grid.CellToWorldCenter(cells.b);
+            var normal = b - a;
+            normal.y = 0;
+            if (normal.sqrMagnitude < 1e-6f) return float.MaxValue;
+            return Mathf.Abs(Vector3.Dot(p - center, normal.normalized));
         }
     }
 }

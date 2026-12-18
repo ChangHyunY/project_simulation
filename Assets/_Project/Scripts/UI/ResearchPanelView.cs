@@ -3,15 +3,15 @@ namespace Yawha.UI
     using System.Collections.Generic;
     using System.Text;
     using UnityEngine;
+    using UnityEngine.InputSystem;
     using UnityEngine.UI;
     using Yawha.Customers;
     using Yawha.Research;
 
-    // 하단 [연구] 창 (UI 화면 모음 "연구 (트리)").
+    // 좌상단 [연구] 전체 화면 창 (UI 화면 모음 "연구 (트리)"). 트리는 끌어서 옮기고 휠로 확대·축소.
     // 왼쪽: 조제·약초·시설·경영 네 갈래가 가로 줄, 1~3단계가 왼쪽→오른쪽. 오른쪽: 고른 노드의 정보와 연구 시작·중단.
-    public sealed class ResearchPanelView : MonoBehaviour
+    public sealed class ResearchPanelView : MonoBehaviour, IHudWindow
     {
-        private const float PW = 1640, PH = 820;
         private const float LX = 96, CW = 206, NW = 180, NH = 66, LH = 80, Top = 36, Gap = 14;
 
         private static readonly Color Paper = new Color32(0xef, 0xe2, 0xc2, 0xff);
@@ -36,6 +36,11 @@ namespace Yawha.UI
         private ResearchNode sel;
         private float[] bandY;
         private float timer;
+        private RectTransform canvasRt;
+        private Vector2 pan = new Vector2(8, -6);
+        private float zoom = 1f;
+        private bool dragging;
+        private Vector2 lastMouse;
 
         public bool IsOpen => back != null && back.activeSelf;
 
@@ -48,10 +53,15 @@ namespace Yawha.UI
                 .GetComponent<RectTransform>().Fill();
             back = bg.gameObject;
 
-            var panel = UiKit.Panel("Research", back.transform, UiKit.Wood, UiKit.Edge, 3f).rectTransform
-                .Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(PW, PH));
+            var panel = UiKit.Panel("Research", back.transform, UiKit.Wood, UiKit.Edge, 3f).rectTransform;
+            panel.Fill();
 
-            var head = UiKit.Rect("Head", panel).Place(new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(PW, 76));
+            var head = UiKit.Rect("Head", panel);
+            head.anchorMin = new Vector2(0, 1);
+            head.anchorMax = new Vector2(1, 1);
+            head.pivot = new Vector2(0.5f, 1);
+            head.anchoredPosition = Vector2.zero;
+            head.sizeDelta = new Vector2(0, 76);
             UiKit.Label("Title", head, "연구", 28, UiKit.Gold, TextAnchor.MiddleLeft, FontStyle.Bold)
                 .rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(100, 50));
             headText = UiKit.Label("Cur", head, "", 15, UiKit.Light);
@@ -66,14 +76,22 @@ namespace Yawha.UI
 
             var paper = UiKit.Panel("Tree", panel, Paper).rectTransform;
             paper.Fill(0, 78, 330, 40);
+            paper.gameObject.AddComponent<RectMask2D>();
             tree = paper;
             side = UiKit.Rect("Side", panel);
-            side.Fill(PW - 316, 88, 14, 46);
+            side.anchorMin = new Vector2(1, 0);
+            side.anchorMax = new Vector2(1, 1);
+            side.pivot = new Vector2(1, 1);
+            side.offsetMin = new Vector2(-316, 46);
+            side.offsetMax = new Vector2(-14, -88);
 
             var foot = UiKit.Label("Foot", panel, "", 13, UiKit.Muted);
             foot.supportRichText = true;
-            foot.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(16, 8), new Vector2(PW - 32, 26));
-            foot.text = $"<color=#{UiKit.Hex(DoneFill)}>■</color> 완료   <color=#{UiKit.Hex(UiKit.Teal)}>■</color> 연구 중   " +
+            foot.rectTransform.Fill(16, 0, 16, 8);
+            foot.rectTransform.anchorMax = new Vector2(1, 0);
+            foot.rectTransform.offsetMax = new Vector2(-16, 34);
+            foot.alignment = TextAnchor.LowerLeft;
+            foot.text = "끌어서 옮기기 · 휠로 확대·축소   " + $"<color=#{UiKit.Hex(DoneFill)}>■</color> 완료   <color=#{UiKit.Hex(UiKit.Teal)}>■</color> 연구 중   " +
                         $"<color=#{UiKit.Hex(UiKit.Gold)}>■</color> 연구 가능   <color=#{UiKit.Hex(NodeEdge)}>■</color> 선행 연구 필요   " +
                         $"<color=#{UiKit.Hex(LockFill)}>■</color> 마을 정복 시 해금      한 번에 하나만 연구해요 · 직원이 연구대에서 연구해요 · 수치는 예시";
 
@@ -83,10 +101,13 @@ namespace Yawha.UI
 
             var rm = ResearchManager.Instance;
             if (rm != null) rm.Changed += () => { if (IsOpen) Rebuild(); };
+            HudWindows.Register(this);
             Show(false);
         }
 
-        public void Toggle() => Show(!IsOpen);
+        private void OnDestroy() => HudWindows.Unregister(this);
+
+        public void Toggle() => HudWindows.Toggle(this);
 
         public void Show(bool on)
         {
@@ -112,10 +133,58 @@ namespace Yawha.UI
         private void Update()
         {
             if (!IsOpen) return;
+            PanZoom();
             timer -= Time.unscaledDeltaTime;
             if (timer > 0f) return;
             timer = 0.25f;
             UpdateHead();
+        }
+
+        // 트리 끌기(마우스 버튼 아무거나)·휠 확대. 트리가 화면보다 작으면 왼쪽 위에 붙고, 크면 끝이 화면 끝을 넘지 않게 묶는다.
+        private void PanZoom()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null || canvasRt == null) return;
+            var mp = mouse.position.ReadValue();
+            var rootCanvas = tree.GetComponentInParent<Canvas>().rootCanvas;
+            var cam = rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas.worldCamera;
+            bool over = RectTransformUtility.RectangleContainsScreenPoint(tree, mp, cam);
+            float scale = rootCanvas.scaleFactor > 0f ? rootCanvas.scaleFactor : 1f;
+
+            bool pressed = mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame;
+            bool held = mouse.leftButton.isPressed || mouse.rightButton.isPressed || mouse.middleButton.isPressed;
+            if (pressed && over) { dragging = true; lastMouse = mp; }
+            if (!held) dragging = false;
+            if (dragging)
+            {
+                pan += (mp - lastMouse) / scale;
+                lastMouse = mp;
+            }
+
+            float wheel = mouse.scroll.ReadValue().y;
+            if (over && Mathf.Abs(wheel) > 0.01f)
+            {
+                float old = zoom;
+                zoom = Mathf.Clamp(zoom * (wheel > 0 ? 1.1f : 1f / 1.1f), 0.6f, 1.8f);
+                // 마우스 아래 지점이 그대로 있게
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(tree, mp, cam, out var local);
+                var anchor = new Vector2(local.x + tree.rect.width * tree.pivot.x, local.y - tree.rect.height * (1f - tree.pivot.y));
+                pan = anchor - (anchor - pan) * (zoom / old);
+                canvasRt.localScale = Vector3.one * zoom;
+            }
+            ClampPan();
+        }
+
+        private void ClampPan()
+        {
+            if (canvasRt == null) return;
+            float vw = tree.rect.width, vh = tree.rect.height;
+            float cw = canvasRt.sizeDelta.x * zoom + 16, ch = canvasRt.sizeDelta.y * zoom + 12;
+            float minX = Mathf.Min(8, vw - cw + 8);
+            float maxY = Mathf.Max(-6, ch - vh - 6);
+            pan.x = Mathf.Clamp(pan.x, minX, 8);
+            pan.y = Mathf.Clamp(pan.y, -6, maxY);
+            canvasRt.anchoredPosition = pan;
         }
 
         private void UpdateHead()
@@ -164,7 +233,10 @@ namespace Yawha.UI
             curFill = null;
 
             float tw = LX + 6 * CW, th = bandY[3] + ResearchNode.Lanes[3] * LH + 6;
-            var canvas = UiKit.Rect("Canvas", tree).Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -6), new Vector2(tw, th));
+            var canvas = UiKit.Rect("Canvas", tree).Place(new Vector2(0, 1), new Vector2(0, 1), pan, new Vector2(tw, th));
+            canvasRt = canvas;
+            canvas.localScale = Vector3.one * zoom;
+            ClampPan();
 
             // 단계 머리
             for (int t = 0; t < 3; t++)

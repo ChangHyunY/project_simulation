@@ -6,9 +6,9 @@ namespace Yawha.UI
     using UnityEngine.UI;
     using Yawha.Save;
 
-    // 하단 [저장] 창 (UI 화면 모음 "저장·불러오기"): 자동 저장 칸 + 수동 3칸.
+    // 톱니 메뉴의 [저장]·[불러오기] 창 (UI 화면 모음 "저장·불러오기"): 자동 저장 칸 + 수동 3칸.
     // 덮어쓰기·불러오기·지우기는 한 번 더 눌러야 실행한다.
-    public sealed class SavePanelView : MonoBehaviour
+    public sealed class SavePanelView : MonoBehaviour, IHudWindow
     {
         private const float PW = 760, RowH = 66, ConfirmSeconds = 4f;
 
@@ -45,15 +45,17 @@ namespace Yawha.UI
             foot.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(18, 10), new Vector2(PW - 36, 28));
 
             if (SaveManager.Instance != null) SaveManager.Instance.Changed += Rebuild;
+            HudWindows.Register(this);
             back.SetActive(false);
         }
 
         private void OnDestroy()
         {
+            HudWindows.Unregister(this);
             if (SaveManager.Instance != null) SaveManager.Instance.Changed -= Rebuild;
         }
 
-        public void Toggle() => Show(!IsOpen);
+        public void Toggle() => HudWindows.Toggle(this);
 
         public void Show(bool on)
         {

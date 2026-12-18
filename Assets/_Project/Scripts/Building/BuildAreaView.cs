@@ -3,7 +3,7 @@ namespace Yawha.Building
     using System.Collections.Generic;
     using UnityEngine;
 
-    // 건설 모드에서만 보이는 건설 영역 표시
+    // 건설 모드(또는 오버레이 "건설 영역")에서 보이는 건설 영역 표시
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public sealed class BuildAreaView : MonoBehaviour
     {
@@ -52,8 +52,24 @@ namespace Yawha.Building
             if (mesh != null) Destroy(mesh);
         }
 
-        private void OnModeChanged(bool on)
+        private bool overlay;
+
+        // 오른쪽 아래 [오버레이] → "건설 영역"을 켜면 건설 모드 밖에서도 보인다
+        public bool Overlay
         {
+            get => overlay;
+            set
+            {
+                overlay = value;
+                Refresh();
+            }
+        }
+
+        private void OnModeChanged(bool on) => Refresh();
+
+        private void Refresh()
+        {
+            bool on = overlay || (controller != null && controller.IsActive);
             if (on) Rebuild();
             meshRenderer.enabled = on;
         }
